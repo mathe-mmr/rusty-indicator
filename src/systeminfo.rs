@@ -1,3 +1,5 @@
+use std::fmt::Write;
+
 pub struct SystemInfo {
     cpu_cores: Vec<CpuCore>,
     swap: Memory,
@@ -7,6 +9,26 @@ pub struct SystemInfo {
 struct CpuCore {
     pub usage: f64,
     pub temp: f64
+}
+
+impl CpuCore {
+    pub fn new(usage: f64, temp: f64) -> Self {
+        Self {
+            usage,
+            temp
+        }
+    }
+    pub fn temp_string(&self) -> String {
+        let mut temp_string = String::new();
+        match write!(&mut temp_string, "{}°C", self.temp) {
+            Ok(()) => {
+                return temp_string;
+            }
+            Err(e) => {
+                return String::from("??°C");
+            }
+        };
+    }
 }
 
 struct Memory {
