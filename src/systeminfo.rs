@@ -5,8 +5,8 @@ pub struct SystemInfo {
 }
 
 struct CpuCore {
-    pub usage: u8,
-    pub temp: f
+    pub usage: f64,
+    pub temp: f64
 }
 
 struct Memory {
@@ -26,11 +26,11 @@ impl Memory {
         return unavailable_memory
     }
     pub fn percent_available(&self) -> f64 {
-        let percent_available: f64 = (self.available_memory / self.total_memory) * 100; 
+        let percent_available: f64 = (self.available_memory as f64 / self.total_memory as f64) * 100.0; 
         return percent_available
     }
     pub fn percent_unavailable(&self) -> f64 {
-        let unavailable_percent: f64 = (self.unavailable_memory() / self.total_memory) * 100;
+        let unavailable_percent: f64 = (self.unavailable_memory() as f64 / self.total_memory as f64) * 100.0;
         return unavailable_percent
     }
 }
