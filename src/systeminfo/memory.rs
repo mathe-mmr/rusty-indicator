@@ -5,10 +5,10 @@ pub struct Memory {
 }
 
 impl Memory {
-    pub fn new(available_memory: u64, total_memory: u64) -> Self {
+    pub fn new(total_memory: u64) -> Self {
         return Self {
-            available_memory,
-            total_memory
+            available_memory: 0,
+            total_memory: total_memory,
         }
     }
     
