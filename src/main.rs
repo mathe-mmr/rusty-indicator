@@ -1,3 +1,8 @@
+use tracing_subscriber::{
+    fmt::fmt,
+    filter::EnvFilter
+};
+
 mod systeminfo;
 pub mod utils;
 
