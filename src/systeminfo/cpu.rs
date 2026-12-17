@@ -2,7 +2,7 @@ use std::fmt::Write;
 use tracing::{instrument, warn};
 
 pub struct Cpu {
-    pub cpu_cores: Vec<CpuCore>,
+    pub cores: Vec<CpuCore>,
     pub frequency: usize
 }
 
@@ -19,6 +19,12 @@ impl CpuCore {
             temp
         }
     }
+    
+    pub fn update(&mut self, usage: f64, temp: f64) {
+        self.usage = usage;
+        self.temp = temp;
+    }
+
     #[instrument(level = "warn", name = "temp_string_function")]
     pub fn temp_string(&self) -> String {
         let mut temp_string = String::new();
