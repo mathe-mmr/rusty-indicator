@@ -5,7 +5,7 @@ use tracing::{instrument, warn};
 use crate::systeminfo::cpu;
 
 pub struct Cpu {
-    pub cores: Box<[CpuCore]>,
+    pub cores: Box<[CpuCore]>, // * I dont feel comfortable having something that can grow.
     pub frequency: usize
 }
 
