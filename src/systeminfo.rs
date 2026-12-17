@@ -5,7 +5,12 @@ mod cpu;
 mod memory;
 
 pub struct SystemInfo {
-    cpu: cpu::Cpu,
-    swap: memory::Memory,
-    ram: memory::Memory,
+    pub cpu: cpu::Cpu,
+    pub gpu: cpu::Cpu,
+    pub swap: memory::Memory,
+    pub ram: memory::Memory,
+}
+
+impl SystemInfo {
+
 }
