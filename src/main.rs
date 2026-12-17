@@ -1,11 +1,10 @@
 use tracing_subscriber::{
-    fmt::fmt,
-    filter::EnvFilter
+    filter::EnvFilter, fmt::{self, fmt}, layer::SubscriberExt, util::SubscriberInitExt
 };
 
 mod systeminfo;
 pub mod utils;
 
 fn main() {
-    println!("Hello, world!");
+    tracing_subscriber::registry().with(fmt::layer()).with(EnvFilter::from_default_env()).init();
 }
