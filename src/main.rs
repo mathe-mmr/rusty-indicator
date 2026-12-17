@@ -5,6 +5,7 @@ use tracing_subscriber::{
 mod systeminfo;
 pub mod utils;
 
-fn main() {
+#[tokio::main]
+async fn main() {
     tracing_subscriber::registry().with(fmt::layer()).with(EnvFilter::from_default_env()).init();
 }
