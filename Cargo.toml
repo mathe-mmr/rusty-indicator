@@ -4,5 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+tokio = { version = "1.54.2", features = ["full", "tracing"]}
+tokio-util = {version = "0.7.20", features = ["full"]}
+
 tracing = {version = "0.1.45", features = ["attributes"]}
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
