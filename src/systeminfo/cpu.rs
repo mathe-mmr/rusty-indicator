@@ -1,9 +1,26 @@
+use core::num;
 use std::fmt::Write;
 use tracing::{instrument, warn};
 
+use crate::systeminfo::cpu;
+
 pub struct Cpu {
-    pub cores: Vec<CpuCore>,
+    pub cores: Box<[CpuCore]>, // * I dont feel comfortable having something that can grow.
     pub frequency: usize
+}
+
+impl Cpu {
+    pub fn new(num_cores: u8) -> Self {
+        let mut cpu_core_vec: Vec<CpuCore> = Vec::new();
+        for core in 0..num_cores {
+            cpu_core_vec.push(CpuCore::new(0.0, 0.0));
+        };
+        let cpu_core_box = cpu_core_vec.into_boxed_slice();
+        return Self {
+            cores: cpu_core_box, 
+            frequency: 0
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -19,7 +36,7 @@ impl CpuCore {
             temp
         }
     }
-    
+
     pub fn update(&mut self, usage: f64, temp: f64) {
         self.usage = usage;
         self.temp = temp;
