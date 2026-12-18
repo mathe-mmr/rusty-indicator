@@ -1,8 +1,11 @@
-use std::fmt::Write;
+use std::fmt::{Display, Write};
 use tracing::{instrument, warn};
 
-#[instrument(level = "warn", name = "percent_string_function")]
-pub fn percent_string(percentage: f64) -> String {
+#[instrument(level = "warn", name = "percent_string_function", fields(percentage = %percentage))]
+pub fn percent_string<T: Display>(percentage: T) -> String { // * See this <T: Display> just learn about it! It's a game changer
+// * This can take any NUMBER type, and return an string, 
+// * Gone are the days of an function for each type!
+// * I gotta check on my map crate.
     let mut percent_string = String::new();
     match write!(&mut percent_string, "{}%", percentage) {
         Ok(()) => return percent_string,
