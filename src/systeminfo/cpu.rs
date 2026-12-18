@@ -24,20 +24,20 @@ impl Cpu {
 }
 
 #[derive(Debug)]
-struct CpuCore {
-    pub usage: f64,
+pub struct CpuCore {
+    pub usage: f32,
     pub temp: f64
 }
 
 impl CpuCore {
-    pub fn new(usage: f64, temp: f64) -> Self {
+    pub fn new(usage: f32, temp: f64) -> Self {
         Self {
             usage,
             temp
         }
     }
 
-    pub fn update(&mut self, usage: f64, temp: f64) {
+    pub fn update(&mut self, usage: f32, temp: f64) {
         self.usage = usage;
         self.temp = temp;
     }
