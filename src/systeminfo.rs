@@ -38,7 +38,15 @@ impl SystemInfo {
         } 
         } else {
             let cpu = cpu::Cpu::new(0);
-            let swap = memory::m
+            let swap = memory::Memory::new(1);
+            let ram = memory::Memory::new(1);
+            return Self {
+                cpu,
+                swap,
+                ram,
+                sys_refresh_kind,
+                sys: None
+            }
         }
 
       
