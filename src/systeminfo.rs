@@ -1,6 +1,6 @@
 use std::fmt::Write;
 use sysinfo::{Components, CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
-use tracing::{debug, instrument, warn};
+use tracing::{debug, field::debug, instrument, warn};
 
 mod cpu;
 mod memory;
@@ -10,6 +10,7 @@ pub struct SystemInfo {
     pub ram: memory::Memory,
     sys_refresh_kind: RefreshKind,
     sys: Option<System>, // * this allows safe recovery from failing to create system object
+    components: Option<Components>
 }
 
 impl SystemInfo {
@@ -22,34 +23,43 @@ impl SystemInfo {
             .inspect_err(|e| warn!("Failed to create system struct!: {}", e))
             .ok();
 
+        let cpu: cpu::Cpu;
+        let swap: memory::Memory;
+        let ram: memory::Memory;
+
         if let Some(mut sys_inner) = sys.as_mut() {
-            let cpu = cpu::Cpu::new(sys_inner.cpus().len() as u8);
 
-            let swap = memory::Memory::new(sys_inner.total_swap());
-
-            let ram = memory::Memory::new(sys_inner.total_memory());
-
-            let components = Components::new_with_refreshed_list();
-
-            return Self {
-                cpu,
-                swap,
-                ram,
-                sys_refresh_kind,
-                sys,
-            };
+            cpu = cpu::Cpu::new(sys_inner.cpus().len() as u8);
+            swap = memory::Memory::new(sys_inner.total_swap());
+            ram = memory::Memory::new(sys_inner.total_memory());
+            
         } else {
-            let cpu = cpu::Cpu::new(0);
-            let swap = memory::Memory::new(1);
-            let ram = memory::Memory::new(1);
-            return Self {
-                cpu,
-                swap,
-                ram,
-                sys_refresh_kind,
-                sys: None,
-            };
+
+            cpu = cpu::Cpu::new(0);
+            swap = memory::Memory::new(1);
+            ram = memory::Memory::new(1);
+
         }
+
+        let mut components: Option<Components> = Components::new_with_refreshed_list().inspect_err(|e| warn!("Failed to create components struct! {}", e)).ok();
+
+        if let Some(comp) = components.as_mut() {
+            comp.refresh(false);
+            debug!("Available components:");
+            for component in comp.iter() {
+                debug!("\n {component:?}");
+            }
+        }
+
+
+        return Self {
+            cpu,
+            swap,
+            ram,
+            sys_refresh_kind,
+            sys,
+            components
+        };
     }
 
     pub fn update(&mut self) {
