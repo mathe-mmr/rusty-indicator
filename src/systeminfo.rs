@@ -4,13 +4,16 @@ use tracing::{debug, field::debug, instrument, warn};
 
 mod cpu;
 mod memory;
+
+#[derive(Debug)]
 pub struct SystemInfo {
     pub cpu: cpu::Cpu,
     pub swap: memory::Memory,
     pub ram: memory::Memory,
     sys_refresh_kind: RefreshKind,
     sys: Option<System>, // * this allows safe recovery from failing to create system object
-    components: Option<Components>
+    components: Option<Components>,
+    cpu_temp_device: String
 }
 
 impl SystemInfo {
@@ -28,17 +31,14 @@ impl SystemInfo {
         let ram: memory::Memory;
 
         if let Some(mut sys_inner) = sys.as_mut() {
-
             cpu = cpu::Cpu::new(sys_inner.cpus().len() as u8);
             swap = memory::Memory::new(sys_inner.total_swap());
             ram = memory::Memory::new(sys_inner.total_memory());
             
         } else {
-
             cpu = cpu::Cpu::new(0);
             swap = memory::Memory::new(1);
             ram = memory::Memory::new(1);
-
         }
 
         let mut components: Option<Components> = Components::new_with_refreshed_list().inspect_err(|e| warn!("Failed to create components struct! {}", e)).ok();
@@ -47,9 +47,12 @@ impl SystemInfo {
             comp.refresh(false);
             debug!("Available components:");
             for component in comp.iter() {
-                debug!("\n {component:?}");
+                // TODO: Implement selection UI for what device to use
+                debug!("{component:?}");
             }
         }
+
+        let cpu_temp_device = String::from("coretemp");
 
 
         return Self {
@@ -58,10 +61,12 @@ impl SystemInfo {
             ram,
             sys_refresh_kind,
             sys,
-            components
+            components,
+            cpu_temp_device
         };
     }
 
+    #[instrument(level = "debug", name = "systeminfo_update")]
     pub fn update(&mut self) {
         if let Some(sys) = self.sys.as_mut() {
             sys.refresh_specifics(self.sys_refresh_kind);
@@ -76,6 +81,12 @@ impl SystemInfo {
             self.swap.update(sys.used_swap()); // * No available swap :(
         }
 
-        // * Huh, it's over
+        if let Some(com_inner) = self.components.as_mut() {
+            com_inner.refresh(true);
+            let cpu_temps: Vec<_> = com_inner.iter().filter(|c| c.label() == self.cpu_temp_device).collect();
+            for temp in cpu_temps.iter() {
+                    debug!("{temp:?}");
+                }
+        }
     }
 }

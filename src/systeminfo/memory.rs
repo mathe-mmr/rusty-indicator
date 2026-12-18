@@ -1,4 +1,4 @@
-
+#[derive(Debug)]
 pub struct Memory {
     pub available_memory: u64, 
     pub total_memory: u64,
