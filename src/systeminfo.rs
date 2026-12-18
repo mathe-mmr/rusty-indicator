@@ -34,4 +34,18 @@ impl SystemInfo {
             sys
         }       
     }
+    
+    pub fn update(&mut self) {
+        self.sys.refresh_specifics(self.sys_refresh_kind);
+
+        for (i, cpu) in self.sys.cpus().iter().enumerate() {
+            // TODO: Implement temperature, which requires outside library or smth
+            self.cpu.cores[i].usage = cpu.usage();
+        }
+
+        self.ram.update(self.sys.available_memory());
+        self.swap.update(self.sys.used_swap()); // * No available swap :(
+
+        // * Huh, it's over
+    }
 }
