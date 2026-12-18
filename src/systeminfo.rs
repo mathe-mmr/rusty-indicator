@@ -1,6 +1,6 @@
 use std::fmt::Write;
 use sysinfo::{Components, CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
-use tracing::{debug, field::debug, instrument, warn};
+use tracing::{debug, instrument, warn};
 
 mod cpu;
 mod memory;
@@ -13,7 +13,7 @@ pub struct SystemInfo {
     sys_refresh_kind: RefreshKind,
     sys: Option<System>, // * this allows safe recovery from failing to create system object
     components: Option<Components>,
-    cpu_temp_device: String
+    cpu_temp_device: String,
 }
 
 impl SystemInfo {
@@ -34,14 +34,15 @@ impl SystemInfo {
             cpu = cpu::Cpu::new(sys_inner.cpus().len() as u8);
             swap = memory::Memory::new(sys_inner.total_swap());
             ram = memory::Memory::new(sys_inner.total_memory());
-            
         } else {
             cpu = cpu::Cpu::new(0);
             swap = memory::Memory::new(1);
             ram = memory::Memory::new(1);
         }
 
-        let mut components: Option<Components> = Components::new_with_refreshed_list().inspect_err(|e| warn!("Failed to create components struct! {}", e)).ok();
+        let mut components: Option<Components> = Components::new_with_refreshed_list()
+            .inspect_err(|e| warn!("Failed to create components struct! {}", e))
+            .ok();
 
         if let Some(comp) = components.as_mut() {
             comp.refresh(false);
@@ -54,7 +55,6 @@ impl SystemInfo {
 
         let cpu_temp_device = String::from("coretemp");
 
-
         return Self {
             cpu,
             swap,
@@ -62,7 +62,7 @@ impl SystemInfo {
             sys_refresh_kind,
             sys,
             components,
-            cpu_temp_device
+            cpu_temp_device,
         };
     }
 
@@ -82,11 +82,28 @@ impl SystemInfo {
         }
 
         if let Some(com_inner) = self.components.as_mut() {
+            // * So in my case, the Cpu Core temp labelis like this:
+            // * coretemp Core {}
+            // * so we throw out the first word to include other drivers which have numbers in em]
+            // * and we will grab the first number we see!
             com_inner.refresh(true);
-            let cpu_temps: Vec<_> = com_inner.iter().filter(|c| c.label() == self.cpu_temp_device).collect();
+            let cpu_temps: Vec<_> = com_inner
+                .iter()
+                .filter(|c: &&sysinfo::Component| c.label() == self.cpu_temp_device)
+                .collect();
             for temp in cpu_temps.iter() {
-                    debug!("{temp:?}");
-                }
+                let temp_device = temp
+                    .label() // * we get the temp label
+                    .trim_start() // * we remove any whitespace
+                    .split_once(char::is_whitespace) // * split once we find another whitespace
+                    .map_or("", |(_, rest)| rest.trim_start()); // * and then remove any leftover whitespace!
+                let label_numbers: Vec<i16> = temp_device
+                    .split(|c: char| !c.is_numeric()) //* breaks the string when a non digit appears */
+                    .filter_map(|s| s.parse::<i16>().ok()) // * Gets da number
+                    .collect(); // * Joins everybody
+
+                let cpu_core: i16 = label_numbers[0];
+            }
         }
     }
 }
