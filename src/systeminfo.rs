@@ -102,7 +102,12 @@ impl SystemInfo {
                     .filter_map(|s| s.parse::<i16>().ok()) // * Gets da number
                     .collect(); // * Joins everybody
 
-                let cpu_core: i16 = label_numbers[0];
+                let cpu_core: usize = label_numbers[0] as usize;
+                // TODO: Figure out threads per core on the machine and use that instead of hardcoded 2 threads/core
+                if cpu_core < self.cpu.cores.len() {
+                    self.cpu.cores[cpu_core].temp = temp.temperature().unwrap_or_default();
+                    self.cpu.cores[cpu_core + 1].temp = temp.temperature().unwrap_or_default();
+                }
             }
         }
     }

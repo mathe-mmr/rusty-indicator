@@ -32,7 +32,7 @@ impl Cpu {
             // * Also disposes of it nicely, as the main string eats this one!
 
             let usg_percent_string = percent_string(core.usage);
-            match write!(&mut core_string, "Core {}: {} @ {}°C |", i, usg_percent_string, core.temp_string()) {
+            match write!(&mut core_string, "Core {}: {} @ {} |", i, usg_percent_string, core.temp_string()) {
                 Ok(()) => (),
                 Err(e) => {
                     warn!("Failed to push string for Core {}: {}. Using fallback string", i, e);
@@ -49,18 +49,18 @@ impl Cpu {
 #[derive(Debug)]
 pub struct CpuCore {
     pub usage: f32,
-    pub temp: f64
+    pub temp: f32
 }
 
 impl CpuCore {
-    pub fn new(usage: f32, temp: f64) -> Self {
+    pub fn new(usage: f32, temp: f32) -> Self {
         Self {
             usage,
             temp
         }
     }
 
-    pub fn update(&mut self, usage: f32, temp: f64) {
+    pub fn update(&mut self, usage: f32, temp: f32) {
         self.usage = usage;
         self.temp = temp;
     }
