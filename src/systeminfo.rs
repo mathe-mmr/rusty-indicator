@@ -18,7 +18,7 @@ impl SystemInfo {
     #[instrument(level = "debug", name = "new_systeminfo_instance")]
     pub fn new() -> Self {
         let sys_refresh_kind = RefreshKind::nothing().with_cpu(CpuRefreshKind::everything()).with_memory(MemoryRefreshKind::everything());
-        let sys: Option<System> = System::new_with_specifics(sys_refresh_kind).inspect_err(|e| warn!("Failed to create system struct!: {}", e)).ok();
+        let mut sys: Option<System> = System::new_with_specifics(sys_refresh_kind).inspect_err(|e| warn!("Failed to create system struct!: {}", e)).ok();
 
         if let Some(mut sys_inner) = sys.as_mut() {
         let cpu = cpu::Cpu::new(sys_inner.cpus().len() as u8);
