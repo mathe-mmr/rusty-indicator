@@ -8,16 +8,30 @@ mod cpu;
 mod memory;
 pub struct SystemInfo {
     pub cpu: cpu::Cpu,
-    pub gpu: cpu::Cpu,
     pub swap: memory::Memory,
     pub ram: memory::Memory,
-    sys_refresh_kind: RefreshKind
+    sys_refresh_kind: RefreshKind,
+    sys: System
 }
 
 impl SystemInfo {
     #[instrument(level = "warn", name = "new_systeminfo_instance")]
     pub fn new() -> Self {
         let sys_refresh_kind = RefreshKind::nothing().with_cpu(CpuRefreshKind::everything()).with_memory(MemoryRefreshKind::everything());
-        let system = System::new_with_specifics(sys_refresh_kind).unwrap(); // * aborting is necessary in this case
+        let sys = System::new_with_specifics(sys_refresh_kind).unwrap(); // * aborting is necessary in this case
+
+        let cpu = cpu::Cpu::new(sys.cpus().len() as u8);
+
+        let swap = memory::Memory::new(sys.total_swap());
+
+        let ram = memory::Memory::new(sys.total_memory());
+
+        return Self {
+            cpu,
+            swap,
+            ram,
+            sys_refresh_kind,
+            sys
+        }       
     }
 }
