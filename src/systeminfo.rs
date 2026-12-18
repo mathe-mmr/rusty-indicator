@@ -1,7 +1,7 @@
 use std::fmt::Write;
 use tracing::{instrument, warn, debug};
 use sysinfo::{
-    Components, CpuRefreshKind, MemoryRefreshKind, ProcessesToUpdate::Some, RefreshKind, System
+    Components, CpuRefreshKind, MemoryRefreshKind, RefreshKind, System
 };
 
 mod cpu;
@@ -11,25 +11,16 @@ pub struct SystemInfo {
     pub swap: memory::Memory,
     pub ram: memory::Memory,
     sys_refresh_kind: RefreshKind,
-    sys: Option<System>,
+    sys: Option<System>, // * this allows safe recovery from failing to create system object
 }
 
 impl SystemInfo {
     #[instrument(level = "debug", name = "new_systeminfo_instance")]
     pub fn new() -> Self {
         let sys_refresh_kind = RefreshKind::nothing().with_cpu(CpuRefreshKind::everything()).with_memory(MemoryRefreshKind::everything());
-        let sys: Option<System> =  match System::new_with_specifics(sys_refresh_kind) {
-            Ok(sys) => Some(sys),
-            Err(e) => {
-                warn!("Failed to create system struct!: {}", e);
-                None
-            }
-        };
+        let sys: Option<System> = System::new_with_specifics(sys_refresh_kind).inspect_err(|e| warn!("Failed to create system struct!: {}", e)).ok();
 
-        match sys {
-            Some(sys) => 
-        }
-
+        if let Some(mut sys) = sys {
         let cpu = cpu::Cpu::new(sys.cpus().len() as u8);
 
         let swap = memory::Memory::new(sys.total_swap());
@@ -37,6 +28,8 @@ impl SystemInfo {
         let ram = memory::Memory::new(sys.total_memory());
 
         let components = Components::new_with_refreshed_list();
+        }
+
 
         return Self {
             cpu,
