@@ -21,13 +21,14 @@ async fn main() {
     /* Welp, this is complicated, but here I go try explaining it
     I'm gonna be honest, AI suggested me I use Arc, oh well!
     But basically, syst_info has as lot of people wanting to read it! A lot!, and by people I mean threads!
-    Now what happens if you got one thing shared with a lot of people? Yup! Everybody tries messing with it and it gets all broken
+    Now what happens if you got one thing shared with a lot of people? That's right, Rust throws out an error, basically you can't simply
+    have one thing with a lot of owners
     So we make an Arc
     An Arc is basically, an pointer.
-    Hah? Wdym pointer?" Basically, it points to the struct, so it's like an desktop shortcut!
-    So, when you 
-
-    Whenever somebody wants to modify the data, it locks it for everybody else! That way, no two people try to modify something at the same time. */
+    "Hah? Wdym pointer?" Basically, it points to the struct (the memory to be exact), so it's like an desktop shortcut!
+    So, instead of distributing the same struct to everybody or handing out everybody a clone, which, respectfully, makes a huge mess, or fills the memory
+    You distribute this thing. And the special part is that it keeps track of those who are accessing it, specifically, those who cloned it.
+    The RwLock, which I explain later, also adds some more safety */
     let syst_info_updated_notify = Arc::new(Notify::new());
     /* This part is simple, imagine there's a massive bell
     And that the tasks who read syst_info, are all asleep
@@ -40,8 +41,7 @@ async fn main() {
         // * Well, when you use this funny thing called move, everything inside this gets moved (and owned) by the task!
         loop {
             let mut info = sys_writer_info.write().expect("RwLock poisoned"); // * This is the special part.
-            // * The RwLock is responsible for preventing two people try writing to the same variable, at the same time.
-            // * So it's safe!
+            /* What RwLock does, is basically control who is touching the data, it allows many to read it, but only one to write it at a time */
             info.update();
             trace!("{} || RAM: {}/{} || Swap: {}/{}", info.cpu.get_cpu_usage_string(), info.ram.available_memory, info.ram.total_memory, info.swap.available_memory, info.swap.total_memory);
 
