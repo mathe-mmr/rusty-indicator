@@ -2,24 +2,55 @@ use tracing::{instrument, warn, trace};
 use tracing_subscriber::{
     filter::EnvFilter, fmt::{self, fmt}, layer::SubscriberExt, util::SubscriberInitExt
 };
+use std::{sync::{Arc, RwLock}, thread, time::Duration};
+use tokio::{sync::{Notify, watch}, task};
 
 mod systeminfo;
 pub mod utils;
 
-// #[tokio::main] // * let's not touch this for now...
+#[tokio::main] 
 #[instrument(level = "trace", name = "main")]
-fn main() {
+async fn main() {
     tracing_subscriber::registry().with(fmt::layer()).with(EnvFilter::from_default_env()).init();
 
     if cfg!(not(target_os = "linux")) {
         warn!("This system is not officially supported! It may not work");
     }
 
-    let mut syst_info = systeminfo::SystemInfo::new();
+    let mut syst_info= Arc::new(RwLock::new(systeminfo::SystemInfo::new())); 
+    /* Welp, this is complicated, but here I go try explaining it
+    I'm gonna be honest, AI suggested me I use Arc, oh well!
+    But basically, syst_info has as lot of people wanting to read it! A lot!, and by people I mean threads!
+    Now what happens if you got one thing shared with a lot of people? Yup! Everybody tries messing with it and it gets all broken
+    So we make an Arc
+    An Arc is basically, an pointer.
+    Hah? Wdym pointer?" Basically, it points to the struct, so it's like an desktop shortcut!
+    So, when you 
+
+    Whenever somebody wants to modify the data, it locks it for everybody else! That way, no two people try to modify something at the same time. */
+    let syst_info_updated_notify = Arc::new(Notify::new());
+    /* This part is simple, imagine there's a massive bell
+    And that the tasks who read syst_info, are all asleep
+    When syst_info updates, it's like ringing this bell! Everybody wakes up and updates their stuff! 
+    */
+
+    let sys_writer_info = Arc::clone(&syst_info); // * This is just the syst_info clone belonging to the writer task.
+    let sys_writer_notify = Arc::clone(&syst_info_updated_notify);
+    task::spawn_blocking(move || { // * This move is funny, you know how rust works based on keys and owners?
+        // * Well, when you use this funny thing called move, everything inside this gets moved (and owned) by the task!
+        loop {
+            let mut info = sys_writer_info.write().expect("RwLock poisoned"); // * This is the special part.
+            // * The RwLock is responsible for preventing two people try writing to the same variable, at the same time.
+            // * So it's safe!
+            info.update();
+            trace!("{} || RAM: {}/{} || Swap: {}/{}", info.cpu.get_cpu_usage_string(), info.ram.available_memory, info.ram.total_memory, info.swap.available_memory, info.swap.total_memory);
+
+            thread::sleep(Duration::from_millis(500));
+        }
+    });
+
 
     loop {
-        syst_info.update();
-        trace!("{} || RAM: {}/{} || Swap: {}/{}", syst_info.cpu.get_cpu_usage_string(), syst_info.ram.available_memory, syst_info.ram.total_memory, syst_info.swap.available_memory, syst_info.swap.total_memory);
     }
 }
 
