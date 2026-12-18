@@ -40,8 +40,20 @@ async fn main() {
     task::spawn_blocking(move || { // * This move is funny, you know how rust works based on keys and owners?
         // * Well, when you use this funny thing called move, everything inside this gets moved (and owned) by the task!
         loop {
-            let mut info = sys_writer_info.write().expect("RwLock poisoned"); // * This is the special part.
-            /* What RwLock does, is basically control who is touching the data, it allows many to read it, but only one to write it at a time */
+            let mut info = match sys_writer_info.write() {
+                Ok(guard) => guard,
+                Err(poisoned) => {
+                    warn!("RwLock has been poisoned, recovering safely.");
+                    poisoned.into_inner()
+                }
+            }; // * This is something that will never happen (as of Dec 18), but you can never be too safe
+            // * If another thread that was writing to syst_info panicked, it would poison the thing, and rwlock would be stuck
+            // * This recovers safely.
+                        
+            /* The RwLock is the special part.
+            What RwLock does, is basically control who is touching the data, it allows many to read it, but only one to write it at a time 
+            Oh yeah, the match part is to add recovering
+            */
             info.update();
             trace!("{} || RAM: {}/{} || Swap: {}/{}", info.cpu.get_cpu_usage_string(), info.ram.available_memory, info.ram.total_memory, info.swap.available_memory, info.swap.total_memory);
 
