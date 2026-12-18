@@ -12,9 +12,8 @@ impl Memory {
         }
     }
     
-    pub fn update(&mut self, available_memory: u64, total_memory: u64) {
+    pub fn update(&mut self, available_memory: u64) {
         self.available_memory = available_memory;
-        self.total_memory = total_memory;
     }
 
     pub fn unavailable_memory(&self) -> u64 {
