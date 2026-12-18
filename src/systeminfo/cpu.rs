@@ -2,8 +2,9 @@ use core::num;
 use std::fmt::Write;
 use tracing::{instrument, warn};
 
-use crate::systeminfo::cpu;
+use crate::{systeminfo::cpu, utils::percent_string};
 
+#[derive(Debug)]
 pub struct Cpu {
     pub cores: Box<[CpuCore]>, // * I dont feel comfortable having something that can grow.
     pub frequency: usize
@@ -20,6 +21,28 @@ impl Cpu {
             cores: cpu_core_box, 
             frequency: 0
         }
+    }
+
+    #[instrument(level = "warn", name = "get_cpu_usage_string")]
+    pub fn get_cpu_usage_string(&self) -> String {
+        let mut cpu_usg_string = String::new(); // * The idea is to make a string, and append each core to it
+
+        for (i, core) in self.cores.iter().enumerate() {
+            let mut core_string = String::new(); // * We will be making an string for each core, and push it to the main one
+            // * Also disposes of it nicely, as the main string eats this one!
+
+            let usg_percent_string = percent_string(core.usage);
+            match write!(&mut core_string, "Core {}: {} @ {}°C", i, usg_percent_string, core.temp_string()) {
+                Ok(()) => (),
+                Err(e) => {
+                    warn!("Failed to push string for Core {}: {}. Using fallback string", i, e);
+                    cpu_usg_string.push_str("Core ??: ??% @ ??°C");
+                }
+            }
+
+            cpu_usg_string.push_str(&core_string);
+        }
+        return cpu_usg_string
     }
 }
 
