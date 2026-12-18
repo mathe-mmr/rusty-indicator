@@ -18,6 +18,8 @@ fn main() {
     let mut syst_info = systeminfo::SystemInfo::new();
 
     loop {
+        syst_info.update();
+        info!("{} || RAM: {}/{} || Swap: {}/{}", syst_info.cpu.get_cpu_usage_string(), syst_info.ram.available_memory, syst_info.ram.total_memory, syst_info.swap.available_memory, syst_info.swap.total_memory);
     }
 }
 
