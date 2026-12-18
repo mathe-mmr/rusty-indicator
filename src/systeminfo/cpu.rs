@@ -32,7 +32,7 @@ impl Cpu {
             // * Also disposes of it nicely, as the main string eats this one!
 
             let usg_percent_string = percent_string(core.usage);
-            match write!(&mut core_string, "Core {}: {} @ {}°C", i, usg_percent_string, core.temp_string()) {
+            match write!(&mut core_string, "Core {}: {} @ {}°C |", i, usg_percent_string, core.temp_string()) {
                 Ok(()) => (),
                 Err(e) => {
                     warn!("Failed to push string for Core {}: {}. Using fallback string", i, e);
