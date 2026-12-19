@@ -70,7 +70,7 @@ impl SystemInfo {
         };
     }
 
-    #[instrument(level = "trace", name = "systeminfo_update")]
+    #[instrument(level = "trace", name = "systeminfo_update", skip(self))]
     pub fn update(&mut self) {
         if let Some(sys) = self.sys.as_mut() {
             sys.refresh_specifics(self.sys_refresh_kind);
@@ -105,10 +105,12 @@ impl SystemInfo {
                     cpu_cores.push(comp);
                 }
             }
-            for (i, core) in cpu_cores.iter().enumerate() {
+            for core in cpu_cores.iter() {
                 if core.label().contains(self.cpu_general_temp_device.as_str()) {
                     continue;
                 }
+                let core_string = core.label().split_once(char::is_whitespace).map(|(_, cpu_core)| cpu_core).unwrap_or("");
+                trace!("{}", core_string);
             }
     }
 }
