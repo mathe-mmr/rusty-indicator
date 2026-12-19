@@ -55,7 +55,7 @@ async fn main() {
             Oh yeah, the match part is to add recovering
             */
             info.update();
-            trace!("{} || RAM: {}/{} || Swap: {}/{}", info.cpu.get_cpu_usage_string(), info.ram.available_memory, info.ram.total_memory, info.swap.available_memory, info.swap.total_memory);
+            // trace!("{} || RAM: {}/{} || Swap: {}/{}", info.cpu.get_cpu_usage_string(), info.ram.available_memory, info.ram.total_memory, info.swap.available_memory, info.swap.total_memory);
 
             thread::sleep(Duration::from_millis(500));
         }
