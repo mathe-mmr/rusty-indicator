@@ -13,8 +13,8 @@ pub struct SystemInfo {
     sys_refresh_kind: RefreshKind,
     sys: Option<System>, // * this allows safe recovery from failing to create system object
     components: Option<Components>,
-    cpu_temp_device: String,
-    cpu_core_device: String,
+    cpu_temp_name: String,
+    cpu_general_temp_device: String,
 }
 
 impl SystemInfo {
@@ -55,8 +55,8 @@ impl SystemInfo {
         }
 
         // TODO: Implement first time setup to get those devices:
-        let cpu_temp_device = String::from("coretemp");
-        let cpu_core_device: String = String::from("Package id");
+        let cpu_temp_name = String::from("coretemp");
+        let cpu_general_temp_device: String = String::from("Package id");
 
         return Self {
             cpu,
@@ -65,8 +65,8 @@ impl SystemInfo {
             sys_refresh_kind,
             sys,
             components,
-            cpu_temp_device,
-            cpu_core_device
+            cpu_temp_name,
+            cpu_general_temp_device
         };
     }
 
@@ -96,6 +96,20 @@ impl SystemInfo {
              */
 
             com_inner.refresh(true);
+            let mut cpu_cores: Vec<&Component> = Vec::new();
+            for comp in com_inner {
+                if comp.label().split_whitespace().next() == Some(self.cpu_temp_name.as_str()) { 
+                    // trace!("{}", comp.label());
+                    //* this returns an str with the first word in the label, the {name}, we then compare it to the cpu_core_device*/
+                    // * If it is the core device, we push it to our vector.
+                    cpu_cores.push(comp);
+                }
+            }
+            for (i, core) in cpu_cores.iter().enumerate() {
+                if core.label().contains(self.cpu_general_temp_device.as_str()) {
+                    continue;
+                }
+            }
     }
 }
 }
