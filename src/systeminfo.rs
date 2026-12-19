@@ -1,6 +1,6 @@
 use std::fmt::Write;
 use sysinfo::{Components, CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
-use tracing::{debug, instrument, warn};
+use tracing::{debug, instrument, trace, warn};
 
 mod cpu;
 mod memory;
@@ -17,7 +17,7 @@ pub struct SystemInfo {
 }
 
 impl SystemInfo {
-    #[instrument(level = "debug", name = "new_systeminfo_instance")]
+    #[instrument(level = "warn", name = "new_systeminfo_instance")]
     pub fn new() -> Self {
         let sys_refresh_kind = RefreshKind::nothing()
             .with_cpu(CpuRefreshKind::everything())
@@ -66,7 +66,7 @@ impl SystemInfo {
         };
     }
 
-    #[instrument(level = "debug", name = "systeminfo_update")]
+    #[instrument(level = "trace", name = "systeminfo_update")]
     pub fn update(&mut self) {
         if let Some(sys) = self.sys.as_mut() {
             sys.refresh_specifics(self.sys_refresh_kind);
@@ -82,10 +82,15 @@ impl SystemInfo {
         }
 
         if let Some(com_inner) = self.components.as_mut() {
-            // * So in my case, the Cpu Core temp labelis like this:
-            // * coretemp Core {}
-            // * so we throw out the first word to include other drivers which have numbers in em]
-            // * and we will grab the first number we see!
+            trace!("Getting component data");
+            /*
+                So what's my idea: We get the first word and read it, because it corresponds to the device/driver, which is the (name) field
+                If it's the driver we set as the CPU, it adds it to a vector, otherwise, it's thrown out
+                After that, what we get is a vector with all the devices which are under the driver
+                and, in my case, the name is "{name} Core ID", so we can parse for the first number
+                and then get the core!
+             */
+
             com_inner.refresh(true);
             let cpu_temps: Vec<_> = com_inner
                 .iter()
@@ -103,6 +108,7 @@ impl SystemInfo {
                     .collect(); // * Joins everybody
 
                 let cpu_core: usize = label_numbers[0] as usize;
+                trace!("Core: {}", cpu_core);
                 // TODO: Figure out threads per core on the machine and use that instead of hardcoded 2 threads/core
                 if cpu_core < self.cpu.cores.len() {
                     self.cpu.cores[cpu_core].temp = temp.temperature().unwrap_or_default();
