@@ -1,5 +1,5 @@
 use std::fmt::Write;
-use sysinfo::{Components, CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
+use sysinfo::{Component, Components, CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
 use tracing::{debug, instrument, trace, warn};
 
 mod cpu;
@@ -14,6 +14,7 @@ pub struct SystemInfo {
     sys: Option<System>, // * this allows safe recovery from failing to create system object
     components: Option<Components>,
     cpu_temp_device: String,
+    cpu_core_device: String,
 }
 
 impl SystemInfo {
@@ -53,7 +54,9 @@ impl SystemInfo {
             }
         }
 
+        // TODO: Implement first time setup to get those devices:
         let cpu_temp_device = String::from("coretemp");
+        let cpu_core_device: String = String::from("Package id");
 
         return Self {
             cpu,
@@ -63,6 +66,7 @@ impl SystemInfo {
             sys,
             components,
             cpu_temp_device,
+            cpu_core_device
         };
     }
 
@@ -79,42 +83,19 @@ impl SystemInfo {
 
             self.ram.update(sys.available_memory());
             self.swap.update(sys.used_swap()); // * No available swap :(
-        }
+     }
 
         if let Some(com_inner) = self.components.as_mut() {
-            trace!("Getting component data");
-            /*
+               /*
                 So what's my idea: We get the first word and read it, because it corresponds to the device/driver, which is the (name) field
                 If it's the driver we set as the CPU, it adds it to a vector, otherwise, it's thrown out
                 After that, what we get is a vector with all the devices which are under the driver
-                and, in my case, the name is "{name} Core ID", so we can parse for the first number
+                and, in my case, the name is "{name} Core ID", but since the {name} could be a number, we remove the first words 
+                Then we can parse for the first number we find.
                 and then get the core!
              */
 
             com_inner.refresh(true);
-            let cpu_temps: Vec<_> = com_inner
-                .iter()
-                .filter(|c: &&sysinfo::Component| c.label() == self.cpu_temp_device)
-                .collect();
-            for temp in cpu_temps.iter() {
-                let temp_device = temp
-                    .label() // * we get the temp label
-                    .trim_start() // * we remove any whitespace
-                    .split_once(char::is_whitespace) // * split once we find another whitespace
-                    .map_or("", |(_, rest)| rest.trim_start()); // * and then remove any leftover whitespace!
-                let label_numbers: Vec<i16> = temp_device
-                    .split(|c: char| !c.is_numeric()) //* breaks the string when a non digit appears */
-                    .filter_map(|s| s.parse::<i16>().ok()) // * Gets da number
-                    .collect(); // * Joins everybody
-
-                let cpu_core: usize = label_numbers[0] as usize;
-                trace!("Core: {}", cpu_core);
-                // TODO: Figure out threads per core on the machine and use that instead of hardcoded 2 threads/core
-                if cpu_core < self.cpu.cores.len() {
-                    self.cpu.cores[cpu_core].temp = temp.temperature().unwrap_or_default();
-                    self.cpu.cores[cpu_core + 1].temp = temp.temperature().unwrap_or_default();
-                }
-            }
-        }
     }
+}
 }
