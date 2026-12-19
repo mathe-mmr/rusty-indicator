@@ -7,7 +7,9 @@ use crate::{systeminfo::cpu, utils::percent_string};
 #[derive(Debug)]
 pub struct Cpu {
     pub cores: Box<[CpuCore]>, // * I dont feel comfortable having something that can grow.
-    pub frequency: usize
+    pub frequency: usize,
+    pub temperature: f32,
+    pub usage: f32
 }
 
 impl Cpu {
@@ -19,7 +21,9 @@ impl Cpu {
         let cpu_core_box = cpu_core_vec.into_boxed_slice();
         return Self {
             cores: cpu_core_box, 
-            frequency: 0
+            frequency: 0,
+            temperature: 0.0,
+            usage: 0.0
         }
     }
 

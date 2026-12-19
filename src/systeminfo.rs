@@ -83,6 +83,8 @@ impl SystemInfo {
 
             self.ram.update(sys.available_memory());
             self.swap.update(sys.used_swap()); // * No available swap :(
+
+            self.cpu.usage = sys.global_cpu_usage();
      }
 
         if let Some(com_inner) = self.components.as_mut() {
@@ -107,6 +109,7 @@ impl SystemInfo {
             }
             for core in cpu_cores.iter() {
                 if core.label().contains(self.cpu_general_temp_device.as_str()) {
+                    self.cpu.temperature = core.temperature().unwrap_or_default();
                     continue;
                 }
                 let core_string = core.label().split_once(char::is_whitespace).map(|(_, cpu_core)| cpu_core).unwrap_or("");
