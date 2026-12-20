@@ -8,6 +8,8 @@ use tokio::{sync::{Notify, watch}, task};
 mod systeminfo;
 pub mod utils;
 
+// TODO: Exterminate any unwrap() or unwrap-related stuff from the code
+
 #[tokio::main] 
 #[instrument(level = "warn", name = "main")]
 async fn main() {
