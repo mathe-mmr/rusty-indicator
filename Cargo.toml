@@ -13,3 +13,8 @@ tokio-util = {version = "0.7.20", features = ["full"]}
 
 tracing = {version = "0.1.45", features = ["attributes"]}
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+disallowed_methods = "deny"

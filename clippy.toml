@@ -1,0 +1,4 @@
+disallowed-methods = [
+    { path = "std::option::Option::unwrap_or_default", reason = "Please handle the Some or None explicitly, with warnings, instead of silently falling back to default." },
+    { path = "std::result::Result::unwrap_or_default", reason = "Handle the Err or Ok explicitly, with warnings, instead of silently falling back to default." }
+]
