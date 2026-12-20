@@ -484,6 +484,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "grid"
+version = "1.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b40ca9252762c466af32d0b1002e91e4e1bc5398f77455e55474deb466355ff5"
+
+[[package]]
 name = "hashbrown"
 version = "0.15.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1279,6 +1285,7 @@ name = "rusty-indicator"
 version = "0.1.0"
 dependencies = [
  "crossterm",
+ "grid",
  "ratatui",
  "sysinfo",
  "tokio",
