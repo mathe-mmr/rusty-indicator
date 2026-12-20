@@ -112,14 +112,25 @@ impl SystemInfo {
             }
             for core in cpu_cores.iter() {
                 if core.label().contains(self.cpu_general_temp_device.as_str()) {
-                    self.cpu.temperature = core.temperature().unwrap_or_default();
+                    self.cpu.temperature = match core.temperature() {
+                        Some(t) => t,
+                        None => {
+                            warn!("No temperature for cpu package!");
+                            0.0
+                        }
+                };
                     continue;
                 }
-                let core_string = core
+                let core_string = match core
                     .label()
                     .split_once(char::is_whitespace)
-                    .map(|(_, cpu_core)| cpu_core)
-                    .unwrap_or("");
+                    .map(|(_, cpu_core)| cpu_core) {
+                        Some(s) => s,
+                        None => {
+                            warn!("Unable to get cpu core number for: {}", core.label());
+                            continue // * jus give up on the core
+                        } 
+                    };
                 trace!("{}", core_string);
             }
         }
