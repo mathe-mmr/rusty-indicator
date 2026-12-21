@@ -6,7 +6,7 @@ use crate::{systeminfo::cpu, utils::percent_string};
 
 #[derive(Debug)]
 pub struct Cpu {
-    pub cores: Box<[CpuCore]>, // * I dont feel comfortable having something that can grow.
+    pub cores: Box<[LogicCpu]>, // * I dont feel comfortable having something that can grow.
     pub frequency: usize,
     pub temperature: f32,
     pub usage: f32
@@ -14,9 +14,9 @@ pub struct Cpu {
 
 impl Cpu {
     pub fn new(num_cores: u8) -> Self {
-        let mut cpu_core_vec: Vec<CpuCore> = Vec::new();
+        let mut cpu_core_vec: Vec<LogicCpu> = Vec::new();
         for core in 0..num_cores {
-            cpu_core_vec.push(CpuCore::new(0.0, 0.0));
+            cpu_core_vec.push(LogicCpu::new(0.0, 0.0));
         };
         let cpu_core_box = cpu_core_vec.into_boxed_slice();
         return Self {
@@ -51,12 +51,12 @@ impl Cpu {
 }
 
 #[derive(Debug)]
-pub struct CpuCore {
+pub struct LogicCpu {
     pub usage: f32,
     pub temp: f32
 }
 
-impl CpuCore {
+impl LogicCpu {
     pub fn new(usage: f32, temp: f32) -> Self {
         Self {
             usage,
