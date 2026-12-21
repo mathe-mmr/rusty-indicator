@@ -101,40 +101,9 @@ impl SystemInfo {
             */
 
             com_inner.refresh(true);
-            let mut cpu_cores: Vec<&Component> = Vec::new();
-            for comp in com_inner {
-                if comp.label().split_whitespace().next() == Some(self.cpu_temp_name.as_str()) {
-                    // trace!("{}", comp.label());
-                    //* this returns an str with the first word in the label, the {name}, we then compare it to the cpu_core_device*/
-                    // * If it is the core device, we push it to our vector.
-                    cpu_cores.push(comp);
-                }
-            }
-            for core in cpu_cores.iter() {
-                if core.label().contains(self.cpu_general_temp_device.as_str()) {
-                    self.cpu.temperature = match core.temperature() {
-                        Some(t) => t,
-                        None => {
-                            warn!("No temperature for cpu package!");
-                            0.0
-                        }
-                };
-                    continue;
-                }
-                let core_string = match core
-                    .label()
-                    .split_once(char::is_whitespace)
-                    .map(|(_, cpu_core)| cpu_core) {
-                        Some(s) => s,
-                        None => {
-                            warn!("Unable to get cpu core number for: {}", core.label());
-                            continue // * jus give up on the core
-                        } 
-                    };
-                trace!("{}", core_string);
             }
         }
-    }
+
 
     // * I saw the sysinfo crate does this, and tought "WOW THAT'S SMART!"
     // * basically, making the ram and cpu fields public would make them mutable, allowing outside functions to mess with it.
@@ -154,3 +123,4 @@ impl SystemInfo {
         return &self.swap;
     }
 }
+
