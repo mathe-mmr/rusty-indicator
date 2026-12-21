@@ -52,6 +52,10 @@ Intel CPUs report their temps via the `coretemp` driver, and gives per-core temp
 Speaking on that, it's no longer 2010. CPU cores no longer have one thread per core, but rather do hyperthreading and feature many threads per core! So, how do we map the temperature of each thread to the core? Well, Linux exposes a topology function, which we will get into after explaining AMD.
 Also,  `package id {}` is for the whole PHYSICAL CPU, to be more specific, for the socket. So servers will have two of them, but let's pretend they dont exist, ok?
 
+With these info considered, the way we would implement temperature for the CPU for Intel would be: 
+- The general temperature should be the `package id {}`
+- The temperature for each cpu will be done by matching the LOGICAL CPU to the core, and assigning the core temperature to that.
+
 ### AMD
 Amd can expose the cpu temperature thru one of two drivers: `k10temp`and `zenpower`. They both work the same for our purposes, well... `zenpower` provides some more stuff for power users, but the cpu temperature works alll the same for our purposes!!!
 ```
@@ -69,6 +73,10 @@ Tccd2:
 Well... we gotta understand how AMD architecture works compared to Intel.
 
 So, basically, what happens is that AMD is a very early adoptor of multi-die cpus, I will not explain what does this mean in much detail, all we need to know is that a die is what holds the cores, and AMD is an early adoptor of multi die architecture, wherein the cores are split across a few dies, and as such, the threads too! So, basically, to sum it up, `tccd1` and `tccd2` are reporting number for die 1 and die 2, respectfully. This will require separate logic for intel or amd. Also, there's `tctl`, but that's for fan control.
+
+So the logic for AMD will be:
+- The general cpu temperature will have to be the average of all dies.
+- The temperature for each logical cpu will be done by matching the thread to it's die, and assigning the die temperature to the logical cpu.
 
 ### Other CPUs
 Unfortunately I can't get easy access to other CPUs for now, but this will get ARM support in the future! Yay :D
