@@ -6,3 +6,5 @@
 // we retrieve it using dark, linux magic
 
 // TODO: Finish topology.rs, using the grid type, and taking mutable borrows of cpucores vector, and assign temperature based on the core
+
+
