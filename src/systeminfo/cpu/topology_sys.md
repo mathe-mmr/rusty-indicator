@@ -167,4 +167,4 @@ So, this is the key to mapping the logical cpu to the temperature sensors, I'll 
 
 ## Strategy
 
-So, with that in mind, the strategy should be iterating over `/sys/devices/system/cpu/cpu<n>`, reading the topology, and for AMD, making an grid with the die as the x axis, and the logical cpu in the y axis. Or for Itel, the cores in the axis and logical cpus in the y axis
+So, with that in mind, the strategy should be iterating over `/sys/devices/system/cpu/cpu<n>`, reading the topology, and for AMD, making an grid with the die as the major axis, and the logical cpu in the minor axis. Or for Intel, the cores in the major axis and logical cpus in the minor axis
