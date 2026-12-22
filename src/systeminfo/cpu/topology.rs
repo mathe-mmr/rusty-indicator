@@ -1,8 +1,19 @@
+use grid::Grid;
+use crate::systeminfo::cpu::Manufacturer;
 
+#[derive(Debug)]
+pub struct Topology {
+    topology: Grid<u16>
+}
 
-// so the idea is to have an 2D Grid,
-// the x coordinate shall be the core
-// the y coordinate will be the available threads on  (logical CPU)
-// we retrieve it using dark, linux magic
+impl Topology {
+    pub fn new(n_cpu: &u16, manu: &Manufacturer) -> Self {
+        let mut cpus_to_do: Vec<Option<String>> = (0..n_cpu).map(|i| Some(format!("/sys/devices/system/cpu/cpu{i}/topology"))).collect();
 
-// TODO: Finish topology.rs, using the grid type, and taking mutable borrows of cpucores vector, and assign temperature based on the core
+        for cpu_topology_path_outer in &mut cpus_to_do {
+            if let Some(cpu_topology_path) = cpu_topology_path_outer {
+
+            }
+        }
+    }
+}
