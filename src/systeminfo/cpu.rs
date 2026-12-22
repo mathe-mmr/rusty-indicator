@@ -4,19 +4,17 @@ use tracing::{debug, field::debug, instrument, warn};
 
 use crate::{systeminfo::cpu::{self, Manufacturer::Intel}, utils::percent_string};
 
-pub mod topology;
-
 #[derive(Debug)]
 pub struct Cpu {
     pub cores: Box<[LogicCpu]>, // * I dont feel comfortable having something that can grow.
     pub frequency: usize,
     pub temperature: f32,
     pub usage: f32,
-    manufacturer: Option<Manufacturer>,
+    manufacturer: Option<Manufacturer>
 }
 
 impl Cpu {
-    pub fn new(num_cores: u16, cpu_name: &str) -> Self {
+    pub fn new(num_cores: u8, cpu_name: &str) -> Self {
         let mut cpu_core_vec: Vec<LogicCpu> = Vec::new();
         for core in 0..num_cores {
             cpu_core_vec.push(LogicCpu::new(0.0, 0.0));
@@ -24,13 +22,13 @@ impl Cpu {
         let cpu_core_box = cpu_core_vec.into_boxed_slice();
 
         let manufacturer = Manufacturer::new_from_str(cpu_name); 
-        
+                
         return Self {
             cores: cpu_core_box, 
             frequency: 0,
             temperature: 0.0,
             usage: 0.0,
-            manufacturer,
+            manufacturer
         }
     }
 
