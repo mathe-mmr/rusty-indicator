@@ -58,7 +58,7 @@ With these info considered, the way we would implement temperature for the CPU f
 
 ### AMD
 Amd can expose the cpu temperature thru one of two drivers: `k10temp`and `zenpower`. They both work the same for our purposes, well... `zenpower` provides some more stuff for power users, but the cpu temperature works alll the same for our purposes!!!
-```
+```console
 k10temp-pci-00c3
 Adapter: PCI adapter
 Tctl:
@@ -82,6 +82,13 @@ So the logic for AMD will be:
 Unfortunately I can't get easy access to other CPUs for now, but this will get ARM support in the future! Yay :D
 
 
+
+## CPU topology
+So, in the previous chapter, we saw that Intel gives you a per core temperature monitor, and amd gives you a per die temperature monitor, but how do you map that to your logical CPUs? Well, Linux offers you a thing for just that!
+
+Let's go to the /sysfs, because of course, that's where the info on your cpu is gonna be:
+
+```console
 /sys/devices/system/cpu
 ❯ ls
 drwxr-xr-x    - root 21 dez 11:55  cpu0
@@ -97,10 +104,12 @@ drwxr-xr-x    - root 21 dez 11:55  cpu9
 drwxr-xr-x    - root 21 dez 11:55  cpu10
 drwxr-xr-x    - root 21 dez 11:55  cpu11
 
+```
 This is what /sys/devices/system/cpu looks like, but... that's not what we care
 Also, I DID exclude some other parts because we dont gaf about them
 Also, I have 12 threads, very important.
 
+```console
 /sys/devices/system/cpu/cpu0
 ❯ ls
 drwxr-xr-x    - root 21 dez 12:15  acpi_cppc
@@ -120,16 +129,15 @@ drwxr-xr-x    - root 21 dez 12:09  topology
 .r-------- 4,1k root 21 dez 12:16 󰡯 crash_notes
 .r-------- 4,1k root 21 dez 12:16 󰡯 crash_notes_size
 .rw-r--r-- 4,1k root 21 dez 12:16 󰡯 uevent
-
+```
 This is what the typical cpu folder looks like, but common, you didnt come here for that, did you?
 
-/sys/devices/system/cpu/cpu0
-❯ tree ./topology/
-./topology/
+```console
+/sys/devices/system/cpu/cpu0/topology/
 ├── cluster_cpus
 ├── cluster_cpus_list
 ├── cluster_id
-├── core_cpus
+├── core_cpus 
 ├── core_cpus_list
 ├── core_id
 ├── core_siblings
@@ -143,4 +151,20 @@ This is what the typical cpu folder looks like, but common, you didnt come here 
 ├── thread_siblings
 └── thread_siblings_list
 
-Aha, that's what we came for! So... let's get the info out of this, yeah, it's coming from AI or Linux docs.. we'll see!!!
+```
+So, this is the key to mapping the logical cpu to the temperature sensors, I'll explain what each file that matters does:
+
+### Intel
+`core_id` - This says what core the logical cpu lives in, and it's essential for our purposes in the case of intel devices.
+`core_siblings` - This says what other logical cpu's share the same core as this logical cpu. THIS IS IN HEX BITMASK FORMAT
+`core_siblings_list` - Same thing as above, but in human-readable numerical format
+
+### Amd 
+`die_id`- This says what CCD this logical CPU lives in, or in the case of Intel, the compute tile, THIS IS ESSENTIAL for AMD. 
+`die_cpus` - Says what other logical CPU's also live in this die
+`die_cpus_list` - Human readable format of above.
+
+
+## Strategy
+
+So, with that in mind, the strategy should be iterating over `/sys/devices/system/cpu/cpu<n>`, reading the topology, and for AMD, making an grid with the die as the x axis, and the logical cpu in the y axis. Or for Itel, the cores in the axis and logical cpus in the y axis
