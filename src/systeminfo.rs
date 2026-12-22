@@ -10,7 +10,7 @@ mod memory;
 
 #[derive(Debug)]
 pub struct SystemInfo {
-    cpu: cpu::Cpu,
+    cpu: cpu::Cpu, // TODO: Implement option<> for these
     swap: memory::Memory,
     ram: memory::Memory,
     sys_refresh_kind: RefreshKind,
@@ -35,11 +35,12 @@ impl SystemInfo {
         let ram: memory::Memory;
 
         if let Some(mut sys_inner) = sys.as_mut() {
-            cpu = cpu::Cpu::new(sys_inner.cpus().len() as u8);
+            cpu = cpu::Cpu::new(sys_inner.cpus().len() as u8, sys_inner.cpus()[0].brand());
             swap = memory::Memory::new(sys_inner.total_swap());
             ram = memory::Memory::new(sys_inner.total_memory());
+
         } else {
-            cpu = cpu::Cpu::new(0);
+            cpu = cpu::Cpu::new(0, "a");
             swap = memory::Memory::new(1);
             ram = memory::Memory::new(1);
         }

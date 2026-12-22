@@ -1,29 +1,34 @@
 use core::num;
 use std::fmt::Write;
-use tracing::{instrument, warn};
+use tracing::{debug, field::debug, instrument, warn};
 
-use crate::{systeminfo::cpu, utils::percent_string};
+use crate::{systeminfo::cpu::{self, Manufacturer::Intel}, utils::percent_string};
 
 #[derive(Debug)]
 pub struct Cpu {
     pub cores: Box<[LogicCpu]>, // * I dont feel comfortable having something that can grow.
     pub frequency: usize,
     pub temperature: f32,
-    pub usage: f32
+    pub usage: f32,
+    manufacturer: Option<Manufacturer>
 }
 
 impl Cpu {
-    pub fn new(num_cores: u8) -> Self {
+    pub fn new(num_cores: u8, cpu_name: &str) -> Self {
         let mut cpu_core_vec: Vec<LogicCpu> = Vec::new();
         for core in 0..num_cores {
             cpu_core_vec.push(LogicCpu::new(0.0, 0.0));
         };
         let cpu_core_box = cpu_core_vec.into_boxed_slice();
+
+        let manufacturer = Manufacturer::new_from_str(cpu_name); 
+                
         return Self {
             cores: cpu_core_box, 
             frequency: 0,
             temperature: 0.0,
-            usage: 0.0
+            usage: 0.0,
+            manufacturer
         }
     }
 
@@ -81,5 +86,28 @@ impl LogicCpu {
                 return String::from("??°C");
             }
         };
+    }
+}
+
+#[derive(Debug)]
+enum Manufacturer {
+    Amd, 
+    Intel
+}
+
+impl Manufacturer {
+    #[instrument(name = "manufacturer_from_str", level = "warn")]
+    pub fn new_from_str(cpu_name: &str) -> Option<Self> {
+        let cpu_name = cpu_name.to_lowercase();
+        let manufacturer: Option<Self> = match cpu_name {
+            s if s.contains("amd") => Some(Self::Amd),
+            s if s.contains("intel") => Some(Self::Intel),
+            _ => {
+                warn!("Failed to get manufacturer");
+                None
+            }
+        };
+
+        return manufacturer
     }
 }
