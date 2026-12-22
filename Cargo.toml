@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 crossterm = "0.29.0"
+grid = "1.0.1"
 ratatui = "0.30.2"
 sysinfo = "0.40.5"
 tokio = { version = "1.54.2", features = ["full", "tracing"]}
@@ -12,3 +13,8 @@ tokio-util = {version = "0.7.20", features = ["full"]}
 
 tracing = {version = "0.1.45", features = ["attributes"]}
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+disallowed_methods = "deny"

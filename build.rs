@@ -1,9 +1,15 @@
 use std::env;
 
 fn main() {
-    let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    let target_os = match std::env::var("CARGO_CFG_TARGET_OS") {
+        Ok(t)  => t,
+        Err(e) => {
+            println!("cargo::warning=Unable to get target os! This may not work!");
+            return;
+        }
+    };
 
     if target_os != "linux" {
-        println!("cargo::warning=This project is only officialy supported on Linux! It may or not work.");
+        panic!("This project is only officialy supported on Linux! If you know what you are doing, delete build.rs");
     }
 }

@@ -1,19 +1,23 @@
-use std::fmt::Write;
-use sysinfo::{Components, CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
+use std::{fmt::Write, mem};
+use sysinfo::{Component, Components, CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
 use tracing::{debug, instrument, trace, warn};
 
 mod cpu;
 mod memory;
 
+//  TODO: Parse core num from .label() string
+//  TODO: Un-pub struct fields which shouldn't be messed by those outside the struct
+
 #[derive(Debug)]
 pub struct SystemInfo {
-    pub cpu: cpu::Cpu,
-    pub swap: memory::Memory,
-    pub ram: memory::Memory,
+    cpu: Option<cpu::Cpu>, // TODO: Implement option<> for these
+    swap: Option<memory::Memory>,
+    ram: Option<memory::Memory>,
     sys_refresh_kind: RefreshKind,
     sys: Option<System>, // * this allows safe recovery from failing to create system object
     components: Option<Components>,
-    cpu_temp_device: String,
+    cpu_temp_name: String,
+    cpu_general_temp_device: String,
 }
 
 impl SystemInfo {
@@ -26,18 +30,19 @@ impl SystemInfo {
             .inspect_err(|e| warn!("Failed to create system struct!: {}", e))
             .ok();
 
-        let cpu: cpu::Cpu;
-        let swap: memory::Memory;
-        let ram: memory::Memory;
+        let cpu: Option<cpu::Cpu>;
+        let swap: Option<memory::Memory>;
+        let ram: Option<memory::Memory>;
 
         if let Some(mut sys_inner) = sys.as_mut() {
-            cpu = cpu::Cpu::new(sys_inner.cpus().len() as u8);
-            swap = memory::Memory::new(sys_inner.total_swap());
-            ram = memory::Memory::new(sys_inner.total_memory());
+            cpu = Some(cpu::Cpu::new(sys_inner.cpus().len() as u8, sys_inner.cpus()[0].brand()));
+            swap = Some(memory::Memory::new(sys_inner.total_swap()));
+            ram = Some(memory::Memory::new(sys_inner.total_memory()));
+
         } else {
-            cpu = cpu::Cpu::new(0);
-            swap = memory::Memory::new(1);
-            ram = memory::Memory::new(1);
+            cpu = None;
+            swap = None;
+            ram = None;
         }
 
         let mut components: Option<Components> = Components::new_with_refreshed_list()
@@ -53,7 +58,9 @@ impl SystemInfo {
             }
         }
 
-        let cpu_temp_device = String::from("coretemp");
+        // TODO: Implement first time setup to get those devices:
+        let cpu_temp_name = String::from("coretemp");
+        let cpu_general_temp_device: String = String::from("Package id");
 
         return Self {
             cpu,
@@ -62,59 +69,66 @@ impl SystemInfo {
             sys_refresh_kind,
             sys,
             components,
-            cpu_temp_device,
+            cpu_temp_name,
+            cpu_general_temp_device,
         };
     }
 
-    #[instrument(level = "trace", name = "systeminfo_update")]
+    #[instrument(level = "trace", name = "systeminfo_update", skip(self))]
     pub fn update(&mut self) {
         if let Some(sys) = self.sys.as_mut() {
             sys.refresh_specifics(self.sys_refresh_kind);
 
+            if let Some(self_cpu) = self.cpu.as_mut() {
             for (i, cpu) in sys.cpus().iter().enumerate() {
                 // TODO: Implement temperature, which requires outside library or smth
                 // * Update: It uses sysinfo components, and sysinfo components would require me to select the components. ugh.
-                self.cpu.cores[i].usage = cpu.usage();
+                self_cpu.cores[i].usage = cpu.usage();
+            }
             }
 
-            self.ram.update(sys.available_memory());
-            self.swap.update(sys.used_swap()); // * No available swap :(
+            if let Some(ram) = self.ram.as_mut() {
+                ram.update(sys.available_memory());
+            }
+            if let Some(swap) = self.swap.as_mut() {
+                swap.update(sys.used_swap());
+            }
+            if let Some(cpu) = self.cpu.as_mut() {
+                cpu.usage = sys.global_cpu_usage();
+            }
         }
 
         if let Some(com_inner) = self.components.as_mut() {
-            trace!("Getting component data");
             /*
-                So what's my idea: We get the first word and read it, because it corresponds to the device/driver, which is the (name) field
-                If it's the driver we set as the CPU, it adds it to a vector, otherwise, it's thrown out
-                After that, what we get is a vector with all the devices which are under the driver
-                and, in my case, the name is "{name} Core ID", so we can parse for the first number
-                and then get the core!
-             */
+               So what's my idea: We get the first word and read it, because it corresponds to the device/driver, which is the (name) field
+               If it's the driver we set as the CPU, it adds it to a vector, otherwise, it's thrown out
+               After that, what we get is a vector with all the devices which are under the driver
+               and, in my case, the name is "{name} Core ID", but since the {name} could be a number, we remove the first words
+               Then we can parse for the first number we find.
+               and then get the core!
+            */
 
             com_inner.refresh(true);
-            let cpu_temps: Vec<_> = com_inner
-                .iter()
-                .filter(|c: &&sysinfo::Component| c.label() == self.cpu_temp_device)
-                .collect();
-            for temp in cpu_temps.iter() {
-                let temp_device = temp
-                    .label() // * we get the temp label
-                    .trim_start() // * we remove any whitespace
-                    .split_once(char::is_whitespace) // * split once we find another whitespace
-                    .map_or("", |(_, rest)| rest.trim_start()); // * and then remove any leftover whitespace!
-                let label_numbers: Vec<i16> = temp_device
-                    .split(|c: char| !c.is_numeric()) //* breaks the string when a non digit appears */
-                    .filter_map(|s| s.parse::<i16>().ok()) // * Gets da number
-                    .collect(); // * Joins everybody
-
-                let cpu_core: usize = label_numbers[0] as usize;
-                trace!("Core: {}", cpu_core);
-                // TODO: Figure out threads per core on the machine and use that instead of hardcoded 2 threads/core
-                if cpu_core < self.cpu.cores.len() {
-                    self.cpu.cores[cpu_core].temp = temp.temperature().unwrap_or_default();
-                    self.cpu.cores[cpu_core + 1].temp = temp.temperature().unwrap_or_default();
-                }
             }
         }
+
+
+    // * I saw the sysinfo crate does this, and tought "WOW THAT'S SMART!"
+    // * basically, making the ram and cpu fields public would make them mutable, allowing outside functions to mess with it.
+    // * So... we use these functions instead, they return an BORROW that's IMMUTABLE to the struct fields
+    // * So nobody messes with it! And +, it saves us future headaches! From, y'know, partial moves and stuff.
+    // * I know i'm the only dev, but common, you can't be too cozy and safe 
+
+    pub fn cpu(&self) -> &Option<cpu::Cpu> {
+        return &self.cpu;
+    }
+
+    pub fn ram(&self) -> &Option<memory::Memory> {
+        return &self.ram;
+    }
+
+    pub fn swap(&self) -> &Option<memory::Memory> {
+        return &self.swap;
     }
 }
+
