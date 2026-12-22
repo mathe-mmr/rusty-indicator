@@ -13,7 +13,6 @@ pub struct Cpu {
     pub temperature: f32,
     pub usage: f32,
     manufacturer: Option<Manufacturer>,
-    topology: Option<topology::Topology>
 }
 
 impl Cpu {
@@ -25,22 +24,13 @@ impl Cpu {
         let cpu_core_box = cpu_core_vec.into_boxed_slice();
 
         let manufacturer = Manufacturer::new_from_str(cpu_name); 
-            
         
-        let topology: Option<topology::Topology>;
-
-        if let Some(manufacturer_inner) = &manufacturer {
-            topology = Some(topology::Topology::new(&num_cores, manufacturer_inner));
-        } else {
-            topology = None
-        }
         return Self {
             cores: cpu_core_box, 
             frequency: 0,
             temperature: 0.0,
             usage: 0.0,
             manufacturer,
-            topology
         }
     }
 
