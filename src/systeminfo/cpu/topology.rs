@@ -1,20 +1,21 @@
-use std::collections::HashMap;
-
+use crate::systeminfo::cpu::{self, LogicCpu, Manufacturer};
 use grid::Grid;
+use std::collections::HashMap;
 use sysinfo::Cpu;
-use crate::systeminfo::cpu::{self, Manufacturer, LogicCpu};
 
-    pub fn new(n_cpu: u16, manu: &Manufacturer, cpus: Box<[LogicCpu]>) -> HashMap<u16, Box<[LogicCpu]>> {
-        let mut cpus_to_do: Vec<Option<CpuUnitPath>> = (0..n_cpu)
+pub fn get_topology(
+    n_cpu: u16,
+    manu: &Manufacturer,
+    cpus: Box<[LogicCpu]>,
+) -> HashMap<u16, Box<[LogicCpu]>> {
+    let mut cpu_with_topology = HashMap::from([(0 as u16, cpus)]);
 
-        for cpu_topology_path_outer in cpus_to_do.iter().flatten() {
-            
-        }
-    }
+    return cpu_with_topology;
+}
 
 struct CpuUnitPath {
     pub id_path: String,
-    pub cpus_unit_path: String
+    pub cpus_unit_path: String,
 }
 
 impl CpuUnitPath {
@@ -28,7 +29,7 @@ impl CpuUnitPath {
             Manufacturer::Amd => {
                 id_path = format!("{}/die_id", base_string);
                 cpus_unit_path = format!("{}/die_cpus_list", base_string);
-            },
+            }
             Manufacturer::Intel => {
                 id_path = format!("{}/core_id", base_string);
                 cpus_unit_path = format!("{}/core_cpus_list", base_string);
@@ -37,7 +38,7 @@ impl CpuUnitPath {
 
         return Self {
             id_path,
-            cpus_unit_path
-        }
+            cpus_unit_path,
+        };
     }
 }
