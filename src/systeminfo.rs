@@ -35,7 +35,7 @@ impl SystemInfo {
         let ram: Option<memory::Memory>;
 
         if let Some(mut sys_inner) = sys.as_mut() {
-            cpu = Some(cpu::Cpu::new(sys_inner.cpus().len() as u8, sys_inner.cpus()[0].brand()));
+            cpu = Some(cpu::Cpu::new(sys_inner.cpus().len() as u16, sys_inner.cpus()[0].brand()));
             swap = Some(memory::Memory::new(sys_inner.total_swap()));
             ram = Some(memory::Memory::new(sys_inner.total_memory()));
 
