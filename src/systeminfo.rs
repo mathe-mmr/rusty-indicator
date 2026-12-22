@@ -1,4 +1,4 @@
-use std::fmt::Write;
+use std::{fmt::Write, mem};
 use sysinfo::{Component, Components, CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
 use tracing::{debug, instrument, trace, warn};
 
@@ -10,9 +10,9 @@ mod memory;
 
 #[derive(Debug)]
 pub struct SystemInfo {
-    cpu: cpu::Cpu, // TODO: Implement option<> for these
-    swap: memory::Memory,
-    ram: memory::Memory,
+    cpu: Option<cpu::Cpu>, // TODO: Implement option<> for these
+    swap: Option<memory::Memory>,
+    ram: Option<memory::Memory>,
     sys_refresh_kind: RefreshKind,
     sys: Option<System>, // * this allows safe recovery from failing to create system object
     components: Option<Components>,
@@ -30,19 +30,19 @@ impl SystemInfo {
             .inspect_err(|e| warn!("Failed to create system struct!: {}", e))
             .ok();
 
-        let cpu: cpu::Cpu;
-        let swap: memory::Memory;
-        let ram: memory::Memory;
+        let cpu: Option<cpu::Cpu>;
+        let swap: Option<memory::Memory>;
+        let ram: Option<memory::Memory>;
 
         if let Some(mut sys_inner) = sys.as_mut() {
-            cpu = cpu::Cpu::new(sys_inner.cpus().len() as u8, sys_inner.cpus()[0].brand());
-            swap = memory::Memory::new(sys_inner.total_swap());
-            ram = memory::Memory::new(sys_inner.total_memory());
+            cpu = Some(cpu::Cpu::new(sys_inner.cpus().len() as u8, sys_inner.cpus()[0].brand()));
+            swap = Some(memory::Memory::new(sys_inner.total_swap()));
+            ram = Some(memory::Memory::new(sys_inner.total_memory()));
 
         } else {
-            cpu = cpu::Cpu::new(0, "a");
-            swap = memory::Memory::new(1);
-            ram = memory::Memory::new(1);
+            cpu = None;
+            swap = None;
+            ram = None;
         }
 
         let mut components: Option<Components> = Components::new_with_refreshed_list()
@@ -79,16 +79,23 @@ impl SystemInfo {
         if let Some(sys) = self.sys.as_mut() {
             sys.refresh_specifics(self.sys_refresh_kind);
 
+            if let Some(self_cpu) = self.cpu.as_mut() {
             for (i, cpu) in sys.cpus().iter().enumerate() {
                 // TODO: Implement temperature, which requires outside library or smth
                 // * Update: It uses sysinfo components, and sysinfo components would require me to select the components. ugh.
-                self.cpu.cores[i].usage = cpu.usage();
+                self_cpu.cores[i].usage = cpu.usage();
+            }
             }
 
-            self.ram.update(sys.available_memory());
-            self.swap.update(sys.used_swap()); // * No available swap :(
-
-            self.cpu.usage = sys.global_cpu_usage();
+            if let Some(ram) = self.ram.as_mut() {
+                ram.update(sys.available_memory());
+            }
+            if let Some(swap) = self.swap.as_mut() {
+                swap.update(sys.used_swap());
+            }
+            if let Some(cpu) = self.cpu.as_mut() {
+                cpu.usage = sys.global_cpu_usage();
+            }
         }
 
         if let Some(com_inner) = self.components.as_mut() {
@@ -112,15 +119,15 @@ impl SystemInfo {
     // * So nobody messes with it! And +, it saves us future headaches! From, y'know, partial moves and stuff.
     // * I know i'm the only dev, but common, you can't be too cozy and safe 
 
-    pub fn cpu(&self) -> &cpu::Cpu {
+    pub fn cpu(&self) -> &Option<cpu::Cpu> {
         return &self.cpu;
     }
 
-    pub fn ram(&self) -> &memory::Memory {
+    pub fn ram(&self) -> &Option<memory::Memory> {
         return &self.ram;
     }
 
-    pub fn swap(&self) -> &memory::Memory {
+    pub fn swap(&self) -> &Option<memory::Memory> {
         return &self.swap;
     }
 }
