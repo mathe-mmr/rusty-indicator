@@ -25,6 +25,9 @@ impl Cpu {
 
         let manufacturer = Manufacturer::new_from_str(cpu_name); 
                 
+        if let Some(manu) = &manufacturer {
+        topology::get_topology(num_cores as u16, manu);
+        }
         return Self {
             cores: cpu_core_box, 
             frequency: 0,

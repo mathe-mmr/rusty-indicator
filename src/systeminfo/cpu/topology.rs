@@ -1,6 +1,10 @@
 use crate::systeminfo::cpu::{self, Manufacturer};
+use crossterm::event::read;
 use std::collections::HashMap;
+use std::fs::read_to_string;
+use std::hash::Hash;
 use std::vec::Vec;
+use tracing::{instrument, trace, warn};
 
 // so the idea is to have an 2D Grid,
 // the x coordinate shall be the core
@@ -9,29 +13,41 @@ use std::vec::Vec;
 
 // TODO: Finish topology.rs, using the grid type, and taking mutable borrows of cpucores vector, and assign temperature based on the core
 
+#[instrument(level = "warn", name = "get_cpu_topology")]
+pub fn get_topology(n_cpus: u16, manu: &Manufacturer) /* -> HashMap<u16, Vec<u16>> */
+{
+    let cores_to_do: Vec<String> = (0..n_cpus).map(|i| get_unit_id(i, manu)).collect();
 
-fn get_topology(n_cpus: u16, manu: &Manufacturer) -> HashMap<u16, Vec<u16>> {
-    
-}
+    let mut hash_map: HashMap<u16, Vec<u16>> = HashMap::new();
 
-
-struct CpuUnitFile {
-    unit_id: String,
-    unit_list: String
-}
-
-impl CpuUnitFile {
-    pub fn new(cpu_id: u16, manu: &Manufacturer) -> Self {
-        let base_path = format!("/sys/devices/system/cpu/cpu{}/topology", cpu_id);
-        
-        let (unit_id, unit_list) = match manu {
-            Manufacturer::Amd => (format!("{}/die_id", &base_path), format!("{}/die_cpus", &base_path)),
-            Manufacturer::Intel => (format!("{}/core_id", &base_path), format!("{}/core_cpus", &base_path))
+    for (i, core_unit_id_path) in cores_to_do.iter().enumerate() {
+        let unit_id_str = match read_to_string(core_unit_id_path) {
+            Ok(s) => s,
+            Err(e) => {
+                warn!("Unable to read ID for core {}: {}", i, e);
+                continue;
+            }
         };
 
-        return Self {
-            unit_id,
-            unit_list
-        }
+        let unit_id: u16 = match unit_id_str.trim().parse() {
+            Ok(n) => n,
+            Err(e) => {
+                warn!("Unable to parse ID for core{}: {}", i, e);
+                continue;
+            }
+        };
+
+        trace!("CPU: {} is at core {}", i, unit_id);
     }
+}
+
+pub fn get_unit_id(cpu_id: u16, manu: &Manufacturer) -> String {
+    let base_path = format!("/sys/devices/system/cpu/cpu{}/topology", cpu_id);
+
+    let unit_id = match manu {
+        Manufacturer::Amd => format!("{}/die_id", &base_path),
+        Manufacturer::Intel => format!("{}/core_id", &base_path),
+    };
+
+    return unit_id;
 }
