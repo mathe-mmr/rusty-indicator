@@ -64,6 +64,10 @@ impl Cpu {
         }
         return cpu_usg_string
     }
+
+    pub fn manufacturer(&self) -> &Option<Manufacturer> {
+        return &self.manufacturer
+    }
 }
 
 #[derive(Debug)]
@@ -101,7 +105,7 @@ impl LogicCpu {
 }
 
 #[derive(Debug)]
-enum Manufacturer {
+pub enum Manufacturer {
     Amd, 
     Intel
 }
