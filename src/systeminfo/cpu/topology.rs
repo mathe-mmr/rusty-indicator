@@ -14,11 +14,11 @@ use tracing::{instrument, trace, warn};
 // TODO: Finish topology.rs, using the grid type, and taking mutable borrows of cpucores vector, and assign temperature based on the core
 
 #[instrument(level = "warn", name = "get_cpu_topology")]
-pub fn get_topology(n_cpus: u16, manu: &Manufacturer) /* -> HashMap<u16, Vec<u16>> */
+pub fn get_topology(n_cpus: u16, manu: &Manufacturer) -> HashMap<u16, Vec<u16>>
 {
     let cores_to_do: Vec<String> = (0..n_cpus).map(|i| get_unit_id(i, manu)).collect();
 
-    let mut hash_map: HashMap<u16, Vec<u16>> = HashMap::new();
+    let mut map: HashMap<u16, Vec<u16>> = HashMap::new();
 
     for (i, core_unit_id_path) in cores_to_do.iter().enumerate() {
         let unit_id_str = match read_to_string(core_unit_id_path) {
@@ -38,7 +38,14 @@ pub fn get_topology(n_cpus: u16, manu: &Manufacturer) /* -> HashMap<u16, Vec<u16
         };
 
         trace!("CPU: {} is at core {}", i, unit_id);
+   
+        map.entry(unit_id).or_insert_with(Vec::new).push(i as u16);
+   
     }
+
+    trace!("Mapped cores {:?}", map);
+
+    return map
 }
 
 pub fn get_unit_id(cpu_id: u16, manu: &Manufacturer) -> String {

@@ -1,5 +1,5 @@
 use core::num;
-use std::fmt::Write;
+use std::{collections::HashMap, fmt::Write};
 use tracing::{debug, field::debug, instrument, warn};
 
 use crate::{systeminfo::cpu::{self, Manufacturer::Intel}, utils::percent_string};
@@ -12,7 +12,8 @@ pub struct Cpu {
     pub frequency: usize,
     pub temperature: f32,
     pub usage: f32,
-    manufacturer: Option<Manufacturer>
+    manufacturer: Option<Manufacturer>,
+    topology: Option<HashMap<u16, Vec<u16>>>
 }
 
 impl Cpu {
@@ -25,15 +26,20 @@ impl Cpu {
 
         let manufacturer = Manufacturer::new_from_str(cpu_name); 
                 
+        let topology: Option<HashMap<u16, Vec<u16>>>;
+
         if let Some(manu) = &manufacturer {
-        topology::get_topology(num_cores as u16, manu);
+            topology = Some(topology::get_topology(num_cores as u16, manu));
+        } else {
+            topology = None
         }
         return Self {
             cores: cpu_core_box, 
             frequency: 0,
             temperature: 0.0,
             usage: 0.0,
-            manufacturer
+            manufacturer,
+            topology
         }
     }
 
