@@ -4,6 +4,8 @@ use tracing::{debug, field::debug, instrument, warn};
 
 use crate::{systeminfo::cpu::{self, Manufacturer::Intel}, utils::percent_string};
 
+mod topology;
+
 #[derive(Debug)]
 pub struct Cpu {
     pub cores: Box<[LogicCpu]>, // * I dont feel comfortable having something that can grow.
