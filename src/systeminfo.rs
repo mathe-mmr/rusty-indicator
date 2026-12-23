@@ -2,6 +2,8 @@ use std::{fmt::Write, mem};
 use sysinfo::{Component, Components, CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
 use tracing::{debug, instrument, trace, warn};
 
+use crate::systeminfo::cpu::Manufacturer;
+
 mod cpu;
 mod memory;
 
@@ -16,8 +18,6 @@ pub struct SystemInfo {
     sys_refresh_kind: RefreshKind,
     sys: Option<System>, // * this allows safe recovery from failing to create system object
     components: Option<Components>,
-    cpu_temp_name: String,
-    cpu_general_temp_device: String,
 }
 
 impl SystemInfo {
@@ -33,9 +33,14 @@ impl SystemInfo {
         let cpu: Option<cpu::Cpu>;
         let swap: Option<memory::Memory>;
         let ram: Option<memory::Memory>;
+        let cpu_temp_name: Option<String>;
+        let cpu_general_temp_device: Option<String>;
 
         if let Some(mut sys_inner) = sys.as_mut() {
-            cpu = Some(cpu::Cpu::new(sys_inner.cpus().len() as u8, sys_inner.cpus()[0].brand()));
+            cpu = Some(cpu::Cpu::new(
+                sys_inner.cpus().len() as u8,
+                sys_inner.cpus()[0].brand(),
+            ));
             swap = Some(memory::Memory::new(sys_inner.total_swap()));
             ram = Some(memory::Memory::new(sys_inner.total_memory()));
 
@@ -59,8 +64,6 @@ impl SystemInfo {
         }
 
         // TODO: Implement first time setup to get those devices:
-        let cpu_temp_name = String::from("coretemp");
-        let cpu_general_temp_device: String = String::from("Package id");
 
         return Self {
             cpu,
@@ -69,8 +72,6 @@ impl SystemInfo {
             sys_refresh_kind,
             sys,
             components,
-            cpu_temp_name,
-            cpu_general_temp_device,
         };
     }
 
@@ -80,11 +81,11 @@ impl SystemInfo {
             sys.refresh_specifics(self.sys_refresh_kind);
 
             if let Some(self_cpu) = self.cpu.as_mut() {
-            for (i, cpu) in sys.cpus().iter().enumerate() {
-                // TODO: Implement temperature, which requires outside library or smth
-                // * Update: It uses sysinfo components, and sysinfo components would require me to select the components. ugh.
-                self_cpu.cores[i].usage = cpu.usage();
-            }
+                for (i, cpu) in sys.cpus().iter().enumerate() {
+                    // TODO: Implement temperature, which requires outside library or smth
+                    // * Update: It uses sysinfo components, and sysinfo components would require me to select the components. ugh.
+                    self_cpu.cores[i].usage = cpu.usage();
+                }
             }
 
             if let Some(ram) = self.ram.as_mut() {
@@ -109,15 +110,21 @@ impl SystemInfo {
             */
 
             com_inner.refresh(true);
+
+
+            if let Some(cpu_in) = &mut self.cpu{
+                if let Some(manu) = cpu_in.manufacturer() {
+
+                }
             }
         }
-
+    }
 
     // * I saw the sysinfo crate does this, and tought "WOW THAT'S SMART!"
     // * basically, making the ram and cpu fields public would make them mutable, allowing outside functions to mess with it.
     // * So... we use these functions instead, they return an BORROW that's IMMUTABLE to the struct fields
     // * So nobody messes with it! And +, it saves us future headaches! From, y'know, partial moves and stuff.
-    // * I know i'm the only dev, but common, you can't be too cozy and safe 
+    // * I know i'm the only dev, but common, you can't be too cozy and safe
 
     pub fn cpu(&self) -> &Option<cpu::Cpu> {
         return &self.cpu;
@@ -132,3 +139,21 @@ impl SystemInfo {
     }
 }
 
+fn seek_comps_amd(comps: &Components) -> Vec<&Component> {
+    let mut found_comps: Vec<&Component> = Vec::new();
+    
+    for comp in comps {
+        match comp.label() {
+            s if s.contains("k10temp") => found_comps.push(comp),
+            s if s.contains("zenpower3") => found_comps.push(comp),
+            s if s.contains("zenpower5") => found_comps.push(comp),
+            _ => continue
+        }
+    }
+
+    return found_comps;
+}
+
+fn seek_comps_intel(comps: &Components) -> Vec<&Component> {
+    
+}
