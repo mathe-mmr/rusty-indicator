@@ -155,5 +155,13 @@ fn seek_comps_amd(comps: &Components) -> Vec<&Component> {
 }
 
 fn seek_comps_intel(comps: &Components) -> Vec<&Component> {
+    let mut found_comps: Vec<&Component> = Vec::new();
     
+    for comp in comps {
+        if comp.label().contains("coretemp") {
+            found_comps.push(comp);
+        }
+    }
+
+    return found_comps;
 }
