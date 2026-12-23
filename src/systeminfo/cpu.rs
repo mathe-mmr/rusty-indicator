@@ -13,7 +13,7 @@ pub struct Cpu {
     pub temperature: f32,
     pub usage: f32,
     manufacturer: Option<Manufacturer>,
-    topology: Option<HashMap<u16, Vec<u16>>>
+    pub topology: Option<HashMap<u16, Vec<u16>>>
 }
 
 impl Cpu {
@@ -68,6 +68,7 @@ impl Cpu {
     pub fn manufacturer(&self) -> &Option<Manufacturer> {
         return &self.manufacturer
     }
+
 }
 
 #[derive(Debug)]

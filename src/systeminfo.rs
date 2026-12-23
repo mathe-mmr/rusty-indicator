@@ -114,7 +114,16 @@ impl SystemInfo {
 
             if let Some(cpu_in) = &mut self.cpu{
                 if let Some(manu) = cpu_in.manufacturer() {
+                    match manu {
+                        Manufacturer::Amd => {
+                            let comps = seek_comps_amd(&com_inner);
 
+                        },
+                        Manufacturer::Intel => {
+                            let comps = seek_comps_intel(&com_inner);
+
+                        }   
+                    }
                 }
             }
         }
@@ -164,4 +173,51 @@ fn seek_comps_intel(comps: &Components) -> Vec<&Component> {
     }
 
     return found_comps;
+}
+
+#[instrument(level = "debug", name = "print_comps")]
+fn print_comps(comps: Vec<&Component>) {
+    for comp in comps.iter() {
+        trace!("{}", comp.label())
+    }
+}
+
+fn apply_temps_intel(cores: &Vec<Component>, cpu_struct: &mut cpu::Cpu) {
+    for core in cores {
+        if core.label().to_lowercase().contains("package id") {
+            if let Some(temp) = core.temperature() {
+                cpu_struct.temperature = temp
+            }
+            continue;
+        }
+        let core_digits: String = core.label().chars().skip_while(|c| !c.is_ascii_digit()).take_while(|c| c.is_ascii_digit()).collect();
+        let core_id: u16 = match core_digits.trim().parse() {
+            Ok(id) => id,
+            Err(e) => {
+                warn!("Error parsing core id: {}", e);
+                continue;
+            }
+        };
+
+        if let Some(topology) = cpu_struct.topology.as_ref() {
+            let cpu_indexes = match topology.get(&core_id) {
+                Some(i) => i,
+                None => {
+                    warn!("Error fetching cpu indexes for core_id: {}", core_id);
+                    continue;
+                }
+            };
+
+            for index in cpu_indexes.iter() {
+                cpu_struct.cores[index.clone() as usize].temp = match core.temperature() {
+                    Some(t) => t,
+                    None => {
+                        warn!("Failed to get temperature for core {}", core_id);
+                        continue;
+                    }
+                }
+            };
+
+    }
+}
 }
