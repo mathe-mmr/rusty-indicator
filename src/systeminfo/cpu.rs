@@ -1,7 +1,8 @@
 use core::num;
+use std::option::Option;
 use std::{collections::HashMap, fmt::Write};
 use sysinfo::{Component, Components};
-use tracing::{debug, field::debug, instrument, warn};
+use tracing::{debug, field::debug, instrument, warn, trace};
 
 use crate::{
     systeminfo::cpu::{self, Manufacturer::Intel},
@@ -76,6 +77,57 @@ impl Cpu {
             cpu_usg_string.push_str(&core_string);
         }
         return cpu_usg_string;
+    }
+
+    #[instrument(name = "update_cpu_temperature", level = "warn", skip(self))]
+    pub fn update_temperature(&mut self, comps: &Components) {
+        if let Some(manu) = &self.manufacturer {
+            let (c_units, c_temp_comp) = manu.get_manufacturer_components(comps);
+
+            'outer: {
+                if let Some(cpu_temp) = c_temp_comp {
+                    self.temperature = match cpu_temp.temperature() {
+                        Some(t) => t,
+                        None => {
+                            warn!("Failed to get general cpu temperature");
+                            break 'outer;
+                        }
+                    }
+                }
+            }
+
+            let prefix = manu.get_unit_prefix();
+
+            for cpu_unit in c_units {
+                let unit_label_no_name = match cpu_unit
+                    .label()
+                    .to_lowercase()
+                    .trim_start()
+                    .split_once(char::is_whitespace)
+                    .map(|(_, rest)| rest.trim_start())
+                {
+                    Some(s) => s,
+                    None => {
+                        warn!(
+                            "Component: {}. Failed to get unit label without name",
+                            cpu_unit.label()
+                        );
+                        continue;
+                    }
+                }.to_owned();
+
+                let unit_id: u16 = match unit_label_no_name.trim().strip_prefix(prefix).and_then(|unit_num| unit_num.trim().parse().ok()) {
+                    Some(id) => id,
+                    None => {
+                        warn!("Component:{}. Failed to get unit_id.", cpu_unit.label());
+                        debug!("Attempted to parse: {}", unit_label_no_name);
+                        continue;
+                    }
+                };
+
+                trace!("Component: {} mapped to unit_id: {}", cpu_unit.label(), unit_id);
+            }
+        }
     }
 
     pub fn manufacturer(&self) -> &Option<Manufacturer> {
@@ -165,5 +217,12 @@ impl Manufacturer {
             .map(|idx| manu_comp.remove(idx));
 
         return (manu_comp, package_comp);
+    }
+    pub fn get_unit_prefix(&self) -> &str {
+        let prefix: &str = match self {
+            Self::Amd => "tccd",
+            Self::Intel => "core",
+        };
+        return prefix;
     }
 }
