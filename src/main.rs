@@ -1,10 +1,11 @@
-use tracing::{instrument, warn, trace};
+use tracing::{instrument, warn, trace, info};
 use tracing_subscriber::{
     filter::EnvFilter, fmt::{self, fmt}, layer::SubscriberExt, util::SubscriberInitExt
 };
 use std::{sync::{Arc, RwLock}, thread, time::Duration};
 use tokio::{sync::{Notify, watch}, task};
 
+mod lminfo;
 mod systeminfo;
 pub mod utils;
 
@@ -63,7 +64,7 @@ async fn main() {
                 }
                 }
             }
-
+            
             thread::sleep(Duration::from_millis(500));
         }
     });
