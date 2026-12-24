@@ -55,7 +55,14 @@ async fn main() {
             Oh yeah, the match part is to add recovering
             */
             info.update();
-            // trace!("{} || RAM: {}/{} || Swap: {}/{}", info.cpu.get_cpu_usage_string(), info.ram.available_memory, info.ram.total_memory, info.swap.available_memory, info.swap.total_memory);
+
+            if let Some(cpu) = info.cpu() {
+                info!("---------------------");
+                for (i, core) in cpu.cores.iter().enumerate() {
+                    info!{"Core {}@{}°C", i, core.temp_string()
+                }
+                }
+            }
 
             thread::sleep(Duration::from_millis(500));
         }

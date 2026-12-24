@@ -126,6 +126,20 @@ impl Cpu {
                 };
 
                 trace!("Component: {} mapped to unit_id: {}", cpu_unit.label(), unit_id);
+
+                if let Some(top) = &self.topology {
+                    if let Some(unit_cpus) = top.get(&unit_id) {
+                        for cpu in unit_cpus {
+                            self.cores[cpu.to_owned() as usize].temp = match cpu_unit.temperature() {
+                                Some(t) => t,
+                                None => {
+                                    warn!("Failed to get temperature for cpu unit: {}", unit_id);
+                                    continue;
+                                }
+                            };
+                        }
+                    };
+                }
             }
         }
     }
