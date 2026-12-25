@@ -107,8 +107,10 @@ impl SystemInfo {
                Then we can parse for the first number we find.
                and then get the core!
             */
-
-            com_inner.refresh(true);
+            if let Some(cpu_inner) = &mut self.cpu {
+                com_inner.refresh(true);
+                cpu_inner.update_temperature(&com_inner);
+            }            
             }
         }
 

@@ -1,10 +1,11 @@
-use tracing::{instrument, warn, trace};
+use tracing::{instrument, warn, trace, info};
 use tracing_subscriber::{
     filter::EnvFilter, fmt::{self, fmt}, layer::SubscriberExt, util::SubscriberInitExt
 };
 use std::{sync::{Arc, RwLock}, thread, time::Duration};
 use tokio::{sync::{Notify, watch}, task};
 
+mod lminfo;
 mod systeminfo;
 pub mod utils;
 
@@ -55,8 +56,15 @@ async fn main() {
             Oh yeah, the match part is to add recovering
             */
             info.update();
-            // trace!("{} || RAM: {}/{} || Swap: {}/{}", info.cpu.get_cpu_usage_string(), info.ram.available_memory, info.ram.total_memory, info.swap.available_memory, info.swap.total_memory);
 
+            if let Some(cpu) = info.cpu() {
+                info!("---------------------");
+                for (i, core) in cpu.cores.iter().enumerate() {
+                    info!{"Core {}@{}°C", i, core.temp_string()
+                }
+                }
+            }
+            
             thread::sleep(Duration::from_millis(500));
         }
     });
