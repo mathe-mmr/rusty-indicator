@@ -1,9 +1,10 @@
-use tracing::{instrument, warn, trace, info};
+use std::option::Option;
+use tracing::{instrument, warn, trace, info, debug};
 use tracing_subscriber::{
     filter::EnvFilter, fmt::{self, fmt}, layer::SubscriberExt, util::SubscriberInitExt
 };
 use std::{sync::{Arc, RwLock}, thread, time::Duration};
-use tokio::{sync::{Notify, watch}, task};
+use tokio::{sync::{Notify, watch}, task, time::{self, MissedTickBehavior}};
 
 mod lminfo;
 mod systeminfo;
@@ -19,6 +20,8 @@ async fn main() {
     }
 
     let mut syst_info= Arc::new(RwLock::new(systeminfo::SystemInfo::new())); 
+    let mut lm_info = Arc::new(tokio::sync::RwLock::new(lminfo::LmInfo::new().await));
+
     /* Welp, this is complicated, but here I go try explaining it
     I'm gonna be honest, AI suggested me I use Arc, oh well!
     But basically, syst_info has as lot of people wanting to read it! A lot!, and by people I mean threads!
@@ -31,6 +34,7 @@ async fn main() {
     You distribute this thing. And the special part is that it keeps track of those who are accessing it, specifically, those who cloned it.
     The RwLock, which I explain later, also adds some more safety */
     let syst_info_updated_notify = Arc::new(Notify::new());
+    let lm_info_updated_notify = Arc::new(Notify::new());
     /* This part is simple, imagine there's a massive bell
     And that the tasks who read syst_info, are all asleep
     When syst_info updates, it's like ringing this bell! Everybody wakes up and updates their stuff! 
@@ -41,6 +45,7 @@ async fn main() {
     task::spawn_blocking(move || { // * This move is funny, you know how rust works based on keys and owners?
         // * Well, when you use this funny thing called move, everything inside this gets moved (and owned) by the task!
         loop {
+            {
             let mut info = match sys_writer_info.write() {
                 Ok(guard) => guard,
                 Err(poisoned) => {
@@ -64,11 +69,34 @@ async fn main() {
                 }
                 }
             }
-            
+        }
+            sys_writer_notify.notify_waiters();
             thread::sleep(Duration::from_millis(500));
         }
     });
 
+    let lm_info_writer= Arc::clone(&lm_info);
+    let lm_info_notify = Arc::new(Notify::new());
+
+    tokio::spawn(async move {
+        let mut interval = time::interval(Duration::from_millis(500));
+        interval.set_missed_tick_behavior(MissedTickBehavior::Skip);
+        loop {
+            interval.tick().await;
+            {
+            let mut lm_info = lm_info_writer.write().await;
+
+            if let Some(lm_info_inner) = lm_info.as_mut() {
+                lm_info_inner.update_fans().await;
+                for fan in lm_info_inner.fans() {
+                    debug!("{}@{} - {}RPM", fan.label(), fan.chip(), fan.speed());
+                }
+            }
+
+            lm_info_notify.notify_waiters();
+        }
+        }
+    });
 
     loop {
     }
