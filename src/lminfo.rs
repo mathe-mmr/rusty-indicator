@@ -5,6 +5,7 @@ use tracing::{instrument, warn};
 
 pub struct LmInfo {
     hwmons: Hwmons,
+    fans: Vec<Fan>
 }
 
 impl LmInfo {
@@ -18,12 +19,15 @@ impl LmInfo {
             }
         };
 
+        let fans: Vec<Fan> = Vec::new();
+
         return Some(Self {
-            hwmons
+            hwmons,
+            fans
         })
 
     }
-    pub async fn get_fans(&self) -> Vec<Fan> {
+    pub async fn update_fans(&mut self) {
         let mut fans: Vec<Fan> = Vec::new();
 
         for hwmon in self.hwmons.iter() {
@@ -40,7 +44,10 @@ impl LmInfo {
             }
         }
 
-        return fans
+        self.fans = fans;
+    }
+    pub fn fans(&self) -> &Vec<Fan> {
+        return &self.fans;
     }
 }
 
@@ -57,5 +64,14 @@ impl Fan {
             chip,
             speed
         }
+    }
+    pub fn label(&self) -> &String {
+        return &self.label
+    }
+    pub fn chip(&self) -> &String {
+        return &self.chip
+    }
+    pub fn speed(&self) -> u32 {
+        return self.speed.to_owned();
     }
 }
