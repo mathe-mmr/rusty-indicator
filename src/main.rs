@@ -1,25 +1,45 @@
+use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind};
 use std::option::Option;
-use tracing::{instrument, warn, trace, info, debug};
-use tracing_subscriber::{
-    filter::EnvFilter, fmt::{self, fmt}, layer::SubscriberExt, util::SubscriberInitExt
+use std::{
+    sync::{Arc, RwLock},
+    thread,
+    time::Duration,
 };
-use std::{sync::{Arc, RwLock}, thread, time::Duration};
-use tokio::{sync::{Notify, watch}, task, time::{self, MissedTickBehavior}};
+use tokio::{
+    sync::{Notify, watch},
+    task,
+    time::{self, MissedTickBehavior},
+};
+use tracing::{debug, info, instrument, trace, warn};
+use std::{fs::File, sync::Mutex};
+use tracing_subscriber::{
+    filter::EnvFilter, fmt, layer::SubscriberExt, util::SubscriberInitExt,
+};
 
 mod lminfo;
 mod systeminfo;
 pub mod utils;
 
-#[tokio::main] 
+pub mod ui;
+
+#[tokio::main]
 #[instrument(level = "warn", name = "main")]
 async fn main() {
-    tracing_subscriber::registry().with(fmt::layer()).with(EnvFilter::from_default_env()).init();
+    let log_file = File::create("rusty-indicator.log").expect("could not create log file");
 
+    tracing_subscriber::registry()
+        .with(
+            fmt::layer()
+                .with_writer(Mutex::new(log_file))
+                .with_ansi(false), // no color codes in the file
+        )
+        .with(EnvFilter::from_default_env())
+        .init();
     if cfg!(not(target_os = "linux")) {
         warn!("This system is not officially supported! It may not work");
     }
 
-    let mut syst_info= Arc::new(RwLock::new(systeminfo::SystemInfo::new())); 
+    let mut syst_info = Arc::new(RwLock::new(systeminfo::SystemInfo::new()));
     let mut lm_info = Arc::new(tokio::sync::RwLock::new(lminfo::LmInfo::new().await));
 
     /* Welp, this is complicated, but here I go try explaining it
@@ -37,45 +57,46 @@ async fn main() {
     let lm_info_updated_notify = Arc::new(Notify::new());
     /* This part is simple, imagine there's a massive bell
     And that the tasks who read syst_info, are all asleep
-    When syst_info updates, it's like ringing this bell! Everybody wakes up and updates their stuff! 
+    When syst_info updates, it's like ringing this bell! Everybody wakes up and updates their stuff!
     */
 
     let sys_writer_info = Arc::clone(&syst_info); // * This is just the syst_info clone belonging to the writer task.
     let sys_writer_notify = Arc::clone(&syst_info_updated_notify);
-    task::spawn_blocking(move || { // * This move is funny, you know how rust works based on keys and owners?
+    thread::spawn(move || {
+        // * This move is funny, you know how rust works based on keys and owners?
         // * Well, when you use this funny thing called move, everything inside this gets moved (and owned) by the task!
         loop {
             {
-            let mut info = match sys_writer_info.write() {
-                Ok(guard) => guard,
-                Err(poisoned) => {
-                    warn!("RwLock has been poisoned, recovering safely.");
-                    poisoned.into_inner()
-                }
-            }; // * This is something that will never happen (as of Dec 18), but you can never be too safe
-            // * If another thread that was writing to syst_info panicked, it would poison the thing, and rwlock would be stuck
-            // * This recovers safely.
-                        
-            /* The RwLock is the special part.
-            What RwLock does, is basically control who is touching the data, it allows many to read it, but only one to write it at a time 
-            Oh yeah, the match part is to add recovering
-            */
-            info.update();
+                let mut info = match sys_writer_info.write() {
+                    Ok(guard) => guard,
+                    Err(poisoned) => {
+                        warn!("RwLock has been poisoned, recovering safely.");
+                        poisoned.into_inner()
+                    }
+                }; // * This is something that will never happen (as of Dec 18), but you can never be too safe
+                // * If another thread that was writing to syst_info panicked, it would poison the thing, and rwlock would be stuck
+                // * This recovers safely.
 
-            if let Some(cpu) = info.cpu() {
-                info!("---------------------");
-                for (i, core) in cpu.cores.iter().enumerate() {
-                    info!{"Core {}@{}°C", i, core.temp_string()
-                }
+                /* The RwLock is the special part.
+                What RwLock does, is basically control who is touching the data, it allows many to read it, but only one to write it at a time
+                Oh yeah, the match part is to add recovering
+                */
+                info.update();
+
+                if let Some(cpu) = info.cpu() {
+                    info!("---------------------");
+                    for (i, core) in cpu.cores.iter().enumerate() {
+                        info! {"Core {}@{}°C", i, core.temp_string()
+                        }
+                    }
                 }
             }
-        }
             sys_writer_notify.notify_waiters();
             thread::sleep(Duration::from_millis(500));
         }
     });
 
-    let lm_info_writer= Arc::clone(&lm_info);
+    let lm_info_writer = Arc::clone(&lm_info);
     let lm_info_notify = Arc::new(Notify::new());
 
     tokio::spawn(async move {
@@ -84,21 +105,50 @@ async fn main() {
         loop {
             interval.tick().await;
             {
-            let mut lm_info = lm_info_writer.write().await;
+                let mut lm_info = lm_info_writer.write().await;
 
-            if let Some(lm_info_inner) = lm_info.as_mut() {
-                lm_info_inner.update_fans().await;
-                for fan in lm_info_inner.fans() {
-                    debug!("{}@{} - {}RPM", fan.label(), fan.chip(), fan.speed());
+                if let Some(lm_info_inner) = lm_info.as_mut() {
+                    lm_info_inner.update_fans().await;
+                    for fan in lm_info_inner.fans() {
+                        debug!("{}@{} - {}RPM", fan.label(), fan.chip(), fan.speed());
+                    }
                 }
-            }
 
-            lm_info_notify.notify_waiters();
-        }
+                lm_info_notify.notify_waiters();
+            }
         }
     });
 
-    loop {
+    let handle = task::spawn_blocking(move || -> std::io::Result<()> {
+        let mut terminal = ratatui::init();
+        let ui = ui::Ui::new();
+
+        terminal.clear();
+
+        // inner closure, so restore() still runs if `?` returns an error
+        let result = (|| -> std::io::Result<()> {
+            loop {
+                terminal.draw(|frame| {
+                    frame.render_widget(&ui, frame.area());
+                })?;
+
+                // blocks until something happens, so the loop doesn't spin
+                if let Event::Key(key) = event::read()? {
+                    if key.kind == KeyEventKind::Press && key.code == KeyCode::Char('q') {
+                        return Ok(());
+                    }
+                }
+            }
+        })();
+
+        ratatui::restore();
+        result
+    });
+
+    match handle.await {
+        Ok(Ok(())) => {}
+        Ok(Err(e)) => eprintln!("UI error: {e}"),
+        Err(e) => eprintln!("UI task failed: {e}"),
     }
 }
 

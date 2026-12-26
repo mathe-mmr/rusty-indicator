@@ -2,8 +2,8 @@ use std::{fmt::Write, mem};
 use sysinfo::{Component, Components, CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
 use tracing::{debug, instrument, trace, warn};
 
-mod cpu;
-mod memory;
+pub mod cpu;
+pub mod memory;
 
 //  TODO: Parse core num from .label() string
 //  TODO: Un-pub struct fields which shouldn't be messed by those outside the struct
