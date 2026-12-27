@@ -1,4 +1,3 @@
-use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind};
 use std::{fs::File, sync::Mutex};
 use std::{
     sync::{Arc, RwLock},
@@ -6,7 +5,7 @@ use std::{
     time::Duration,
 };
 use tokio::{
-    sync::Notify,
+    sync::{Notify, watch},
     task,
     time::{self, MissedTickBehavior},
 };
@@ -95,6 +94,9 @@ async fn main() {
     let lm_info_writer = Arc::clone(&lm_info);
     let lm_info_notify = Arc::new(Notify::new());
 
+    // Readings for the UI. Only the latest value is kept.
+    let (fan_tx, fan_rx) = watch::channel(Vec::new());
+
     tokio::spawn(async move {
         let mut interval = time::interval(Duration::from_millis(500));
         interval.set_missed_tick_behavior(MissedTickBehavior::Skip);
@@ -108,6 +110,17 @@ async fn main() {
                     for fan in lm_info_inner.fans() {
                         debug!("{}@{} - {}RPM", fan.label(), fan.chip(), fan.speed());
                     }
+
+                    let readings = lm_info_inner
+                        .fans()
+                        .into_iter()
+                        .map(|fan| ui::FanReading {
+                            chip: fan.chip().to_string(),
+                            label: fan.label().to_string(),
+                            rpm: fan.speed() as f64,
+                        })
+                        .collect();
+                    fan_tx.send_replace(readings);
                 }
 
                 lm_info_notify.notify_waiters();
@@ -117,7 +130,7 @@ async fn main() {
 
     let handle = task::spawn_blocking(move || -> std::io::Result<()> {
         let mut terminal = ratatui::init();
-        let ui = ui::Ui::new();
+        let mut ui = ui::Ui::new(fan_rx);
 
         match terminal.clear() {
             Ok(()) => (),
@@ -128,21 +141,7 @@ async fn main() {
             }
         };
 
-        // inner closure, so restore() still runs if `?` returns an error
-        let result = (|| -> std::io::Result<()> {
-            loop {
-                terminal.draw(|frame| {
-                    frame.render_widget(&ui, frame.area());
-                })?;
-
-                // blocks until something happens, so the loop doesn't spin
-                if let Event::Key(key) = event::read()? {
-                    if key.kind == KeyEventKind::Press && key.code == KeyCode::Char('q') {
-                        return Ok(());
-                    }
-                }
-            }
-        })();
+        let result = ui.run(&mut terminal);
 
         ratatui::restore();
         result
