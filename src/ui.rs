@@ -9,7 +9,9 @@ use ratatui::{
     widgets::{Block, Paragraph, Widget},
     DefaultTerminal, Frame,
 };
-use crate::systeminfo::cpu::LogicCpu;
+use tokio_util::bytes::buf;
+
+mod cpu;
 
 pub struct Ui {
 }
@@ -22,11 +24,9 @@ impl Ui{
 
 impl Widget for &Ui {
     fn render(self, area: Rect, buf: &mut Buffer) {
-        let block = Block::bordered().title("hi");
-        Paragraph::new("hellllooooo").block(block).render(area, buf);
+        let cpu = cpu::LogicCpuView::new_dummy();
+
+        cpu.render(area, buf);
     }
-}
+    }
 
-//struct LogicCpuWidget {
-
-//}

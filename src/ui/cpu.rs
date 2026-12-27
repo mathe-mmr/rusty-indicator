@@ -1,0 +1,40 @@
+use std::io;
+use crossterm::event::{self, Event, KeyCode, KeyEvent, KeyEventKind};
+use ratatui::{
+    DefaultTerminal, Frame, buffer::Buffer, layout::Rect, style::{Color, Style, Stylize}, symbols::border, text::{Line, Text}, widgets::{Block, Padding, Paragraph, Widget},
+};
+use tokio_util::bytes::buf;
+use crate::systeminfo::cpu::LogicCpu;
+
+pub struct LogicCpuView {
+    core_num: u16, // * I HATE WASTING A BYTE\
+    usage: f32,
+    temperature: f32
+}
+
+impl LogicCpuView {
+    pub fn new(cpu: &LogicCpu, id: u16) -> Self {
+        return Self {
+            core_num: id,
+            usage: cpu.usage,
+            temperature: cpu.temp
+        }
+    }
+    pub fn new_dummy() -> Self {
+        return Self {
+            core_num: 0,
+            usage: 0.0,
+            temperature: 67.0
+        }
+    }    
+}
+
+impl Widget for LogicCpuView {
+    fn render(self, area: Rect, buf: &mut Buffer) {
+        let block = Block::new().style(Style::default().bg(Color::White)).padding(Padding::uniform(1));
+
+        let inner_area = block.inner(area);
+
+        block.render(area, buf);
+    }
+}
