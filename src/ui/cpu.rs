@@ -4,7 +4,36 @@ use ratatui::{
     DefaultTerminal, Frame, buffer::Buffer, layout::Rect, style::{Color, Style, Stylize}, symbols::border, text::{Line, Text}, widgets::{Block, Padding, Paragraph, Widget},
 };
 use tokio_util::bytes::buf;
-use crate::systeminfo::cpu::LogicCpu;
+use crate::systeminfo::cpu::{LogicCpu, Cpu};
+
+
+pub struct CpuView {
+    pub units: Vec<LogicCpuView>, // * I dont feel comfortable having something that can grow.
+    pub frequency: u64,
+    pub temperature: f32,
+    pub usage: f32,
+}
+
+impl CpuView {
+    pub fn new_from_cpu_struct(cpu: &Cpu) -> Self {
+        let units: Vec<LogicCpuView> = cpu.cores.iter().enumerate().map(|(i, c)| LogicCpuView {
+            core_num: i as u16,
+            usage: c.usage(),
+            temperature: c.temperature()
+        }).collect();
+
+        let frequency = cpu.frequency();
+        let temperature = cpu.temperature;
+        let usage = cpu.usage();
+
+        return Self {
+            units,
+            frequency,
+            temperature,
+            usage
+        };
+    }   
+}
 
 pub struct LogicCpuView {
     core_num: u16, // * I HATE WASTING A BYTE\
