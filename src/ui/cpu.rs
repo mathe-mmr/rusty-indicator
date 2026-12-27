@@ -27,6 +27,10 @@ impl LogicCpuView {
             temperature: 67.0
         }
     }    
+    pub fn update(&mut self, cpu: &LogicCpu) {
+        self.usage = cpu.usage;
+        self.temperature = cpu.temp;
+    }
 }
 
 impl Widget for LogicCpuView {
