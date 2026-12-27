@@ -8,7 +8,7 @@ use std::{
 use tokio::{
     sync::Notify,
     task,
-    time::{self, MissedTickBehavior, sleep as tokio_sleep},
+    time::{self, MissedTickBehavior},
 };
 use tracing::{debug, info, instrument, warn};
 use tracing_subscriber::{filter::EnvFilter, fmt, layer::SubscriberExt, util::SubscriberInitExt};

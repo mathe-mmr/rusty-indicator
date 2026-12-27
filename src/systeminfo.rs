@@ -1,6 +1,5 @@
-use std::{fmt::Write, mem};
-use sysinfo::{Component, Components, CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
-use tracing::{debug, instrument, trace, warn};
+use sysinfo::{Components, CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
+use tracing::{debug, instrument, warn};
 
 pub mod cpu;
 pub mod memory;
@@ -15,9 +14,7 @@ pub struct SystemInfo {
     ram: Option<memory::Memory>,
     sys_refresh_kind: RefreshKind,
     sys: Option<System>, // * this allows safe recovery from failing to create system object
-    components: Option<Components>,
-    cpu_temp_name: String,
-    cpu_general_temp_device: String,
+    components: Option<Components>
 }
 
 impl SystemInfo {
@@ -71,8 +68,6 @@ impl SystemInfo {
             sys_refresh_kind,
             sys,
             components,
-            cpu_temp_name,
-            cpu_general_temp_device,
         };
     }
 

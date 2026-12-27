@@ -1,8 +1,6 @@
-use crate::systeminfo::cpu::{self, Manufacturer};
-use crossterm::event::read;
+use crate::systeminfo::cpu::Manufacturer;
 use std::collections::HashMap;
 use std::fs::read_to_string;
-use std::hash::Hash;
 use std::vec::Vec;
 use tracing::{instrument, trace, warn};
 
