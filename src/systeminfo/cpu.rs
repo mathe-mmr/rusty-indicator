@@ -13,8 +13,8 @@ mod topology;
 pub struct Cpu {
     pub cores: Box<[LogicCpu]>, // * I dont feel comfortable having something that can grow.
     pub frequency: u64,
-    pub temperature: f32,
-    pub usage: f32,
+    temperature: f32,
+    usage: f32,
     manufacturer: Option<Manufacturer>,
     topology: Option<HashMap<u16, Vec<u16>>>,
 }
@@ -146,7 +146,19 @@ impl Cpu {
         return &self.manufacturer;
     }
 
-    pub fn update_frequency(&mut self) {
+    pub fn update(&mut self, temperature: Option<f32>, usage: Option<f32>, frequency: Option<u64>) {
+        if let Some(temp) = temperature {
+            self.temperature = temp
+        }
+        if let Some(usg) = usage {
+            self.usage = usg;
+        } 
+        if let Some(freq) = frequency {
+            self.frequency = freq;
+        }
+    }
+
+    pub fn calculate_frequency(&mut self) {
         let mut cpu_frequencies: Vec<u64> = Vec::new();
         for cpu in self.cores.iter() {
             cpu_frequencies.push(cpu.frequency());
@@ -163,7 +175,11 @@ impl Cpu {
     }
 
     pub fn usage(&self) -> f32 {
-        return self.usage();
+        return self.usage;
+    }
+
+    pub fn temperature(&self) -> f32 {
+        return self.temperature;
     }
 }
 

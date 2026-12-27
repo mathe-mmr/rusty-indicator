@@ -82,7 +82,7 @@ impl SystemInfo {
                     // * Update: It uses sysinfo components, and sysinfo components would require me to select the components. ugh.
                     self_cpu.cores[i].update(Some(cpu.usage()), None, Some(cpu.frequency()));
                 }
-                self_cpu.update_frequency();
+                self_cpu.calculate_frequency();
             }
 
             if let Some(ram) = self.ram.as_mut() {
@@ -92,7 +92,7 @@ impl SystemInfo {
                 swap.update(sys.used_swap());
             }
             if let Some(cpu) = self.cpu.as_mut() {
-                cpu.usage = sys.global_cpu_usage();
+                cpu.update(None, Some(sys.global_cpu_usage()), None);
             }
         }
 

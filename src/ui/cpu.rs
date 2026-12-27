@@ -23,7 +23,7 @@ impl CpuView {
         }).collect();
 
         let frequency = cpu.frequency();
-        let temperature = cpu.temperature;
+        let temperature = cpu.temperature();
         let usage = cpu.usage();
 
         return Self {
