@@ -23,7 +23,7 @@ impl SystemInfo {
         let sys_refresh_kind = RefreshKind::nothing()
             .with_cpu(CpuRefreshKind::everything())
             .with_memory(MemoryRefreshKind::everything());
-        let mut sys: Option<System> = System::new_with_specifics(sys_refresh_kind)
+        let sys: Option<System> = System::new_with_specifics(sys_refresh_kind)
             .inspect_err(|e| warn!("Failed to create system struct!: {}", e))
             .ok();
 
@@ -31,7 +31,7 @@ impl SystemInfo {
         let swap: Option<memory::Memory>;
         let ram: Option<memory::Memory>;
 
-        if let Some(mut sys_inner) = sys.as_mut() {
+        if let Some(sys_inner) = &sys {
             cpu = Some(cpu::Cpu::new(
                 sys_inner.cpus().len() as u8,
                 sys_inner.cpus()[0].brand(),
@@ -56,10 +56,6 @@ impl SystemInfo {
                 debug!("{component:?}");
             }
         }
-
-        // TODO: Implement first time setup to get those devices:
-        let cpu_temp_name = String::from("coretemp");
-        let cpu_general_temp_device: String = String::from("Package id");
 
         return Self {
             cpu,

@@ -1,10 +1,8 @@
-use std::env;
-
 fn main() {
     let target_os = match std::env::var("CARGO_CFG_TARGET_OS") {
         Ok(t)  => t,
         Err(e) => {
-            println!("cargo::warning=Unable to get target os! This may not work!");
+            println!("cargo::warning=Unable to get target os: {}. This may not work!", e);
             return;
         }
     };
