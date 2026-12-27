@@ -12,6 +12,7 @@ use ratatui::{
 use tokio_util::bytes::buf;
 
 mod cpu;
+mod fan;
 
 pub struct Ui {
 }
