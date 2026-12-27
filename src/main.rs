@@ -51,7 +51,6 @@ async fn main() {
     You distribute this thing. And the special part is that it keeps track of those who are accessing it, specifically, those who cloned it.
     The RwLock, which I explain later, also adds some more safety */
     let syst_info_updated_notify = Arc::new(Notify::new());
-    let lm_info_updated_notify = Arc::new(Notify::new());
     /* This part is simple, imagine there's a massive bell
     And that the tasks who read syst_info, are all asleep
     When syst_info updates, it's like ringing this bell! Everybody wakes up and updates their stuff!
