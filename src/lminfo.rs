@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use libmedium::{
     hwmon::async_hwmon::Hwmons, parse_hwmons_async, sensors::async_sensors::{AsyncSensor, fan::AsyncFanSensor}
 };
@@ -5,7 +7,8 @@ use tracing::{instrument, warn};
 
 pub struct LmInfo {
     hwmons: Hwmons,
-    fans: Vec<Fan>
+    fans: Vec<Fan>,
+    active_fans: HashSet<String>
 }
 
 impl LmInfo {
@@ -21,9 +24,12 @@ impl LmInfo {
 
         let fans: Vec<Fan> = Vec::new();
 
+        let active_fans: HashSet<String> = HashSet::new();
+
         return Some(Self {
             hwmons,
-            fans
+            fans,
+            active_fans
         })
 
     }
@@ -41,8 +47,12 @@ impl LmInfo {
                 };
 
                 if fan_struct.speed() != 0 {
+                    self.active_fans.insert(fan_struct.label().to_owned());
                     fans.push(fan_struct);
-                } else {
+                } else if self.active_fans.contains(fan_struct.label()) {
+                    fans.push(fan_struct);
+                } 
+                else {
                     continue;
                 }
                 }
