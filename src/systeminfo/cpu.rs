@@ -12,7 +12,7 @@ mod topology;
 #[derive(Debug)]
 pub struct Cpu {
     pub cores: Box<[LogicCpu]>, // * I dont feel comfortable having something that can grow.
-    pub frequency: usize,
+    pub frequency: u64,
     pub temperature: f32,
     pub usage: f32,
     manufacturer: Option<Manufacturer>,
@@ -23,7 +23,7 @@ impl Cpu {
     pub fn new(num_cores: u8, cpu_name: &str) -> Self {
         let mut cpu_core_vec: Vec<LogicCpu> = Vec::new();
         for core in 0..num_cores {
-            cpu_core_vec.push(LogicCpu::new(0.0, 0.0));
+            cpu_core_vec.push(LogicCpu::new(0.0, 0.0, 0));
         }
         let cpu_core_box = cpu_core_vec.into_boxed_slice();
 
@@ -134,7 +134,7 @@ impl Cpu {
                                     continue;
                                 }
                             };
-                            self.cores[cpu.to_owned() as usize].update(None, Some(temp));
+                            self.cores[cpu.to_owned() as usize].update(None, Some(temp), None);
                         }
                     };
                 }
@@ -145,25 +145,41 @@ impl Cpu {
     pub fn manufacturer(&self) -> &Option<Manufacturer> {
         return &self.manufacturer;
     }
+
+    pub fn update_frequency(&mut self) {
+        let mut cpu_frequencies: Vec<u64> = Vec::new();
+        for cpu in self.cores.iter() {
+            cpu_frequencies.push(cpu.frequency());
+        }
+        let sum: u64 = cpu_frequencies.iter().sum();
+
+        let avg = sum / cpu_frequencies.len() as u64;
+
+        self.frequency = avg;
+    }
 }
 
 #[derive(Debug)]
 pub struct LogicCpu {
     usage: f32,
     temp: f32,
+    frequency: u64,
 }
 
 impl LogicCpu {
-    pub fn new(usage: f32, temp: f32) -> Self {
-        Self { usage, temp}
+    pub fn new(usage: f32, temp: f32, frequency: u64) -> Self {
+        Self { usage, temp, frequency}
     }
 
-    pub fn update(&mut self, usage: Option<f32>, temp: Option<f32>) {
+    pub fn update(&mut self, usage: Option<f32>, temp: Option<f32>, frequency: Option<u64>) {
         if let Some(usg) = usage {
             self.usage = usg
         }
         if let Some(temp_inner) = temp {
             self.temp = temp_inner
+        }
+        if let Some(frequency) = frequency{
+            self.frequency = frequency
         }
      }
 
@@ -189,7 +205,11 @@ impl LogicCpu {
     }
 
     pub fn temperature(&self) -> f32 {
-        return self.temp;
+        return self.temp
+    }
+
+    pub fn frequency(&self) -> u64 {
+        return self.frequency
     }
 }
 

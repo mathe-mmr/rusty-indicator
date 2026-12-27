@@ -35,10 +35,12 @@ impl SystemInfo {
         let ram: Option<memory::Memory>;
 
         if let Some(mut sys_inner) = sys.as_mut() {
-            cpu = Some(cpu::Cpu::new(sys_inner.cpus().len() as u8, sys_inner.cpus()[0].brand()));
+            cpu = Some(cpu::Cpu::new(
+                sys_inner.cpus().len() as u8,
+                sys_inner.cpus()[0].brand(),
+            ));
             swap = Some(memory::Memory::new(sys_inner.total_swap()));
             ram = Some(memory::Memory::new(sys_inner.total_memory()));
-
         } else {
             cpu = None;
             swap = None;
@@ -80,11 +82,12 @@ impl SystemInfo {
             sys.refresh_specifics(self.sys_refresh_kind);
 
             if let Some(self_cpu) = self.cpu.as_mut() {
-            for (i, cpu) in sys.cpus().iter().enumerate() {
-                // TODO: Implement temperature, which requires outside library or smth
-                // * Update: It uses sysinfo components, and sysinfo components would require me to select the components. ugh.
-                self_cpu.cores[i].update(Some(cpu.usage()), None);
-            }
+                for (i, cpu) in sys.cpus().iter().enumerate() {
+                    // TODO: Implement temperature, which requires outside library or smth
+                    // * Update: It uses sysinfo components, and sysinfo components would require me to select the components. ugh.
+                    self_cpu.cores[i].update(Some(cpu.usage()), None, Some(cpu.frequency()));
+                }
+                self_cpu.update_frequency();
             }
 
             if let Some(ram) = self.ram.as_mut() {
@@ -110,16 +113,15 @@ impl SystemInfo {
             if let Some(cpu_inner) = &mut self.cpu {
                 com_inner.refresh(true);
                 cpu_inner.update_temperature(&com_inner);
-            }            
             }
         }
-
+    }
 
     // * I saw the sysinfo crate does this, and tought "WOW THAT'S SMART!"
     // * basically, making the ram and cpu fields public would make them mutable, allowing outside functions to mess with it.
     // * So... we use these functions instead, they return an BORROW that's IMMUTABLE to the struct fields
     // * So nobody messes with it! And +, it saves us future headaches! From, y'know, partial moves and stuff.
-    // * I know i'm the only dev, but common, you can't be too cozy and safe 
+    // * I know i'm the only dev, but common, you can't be too cozy and safe
 
     pub fn cpu(&self) -> &Option<cpu::Cpu> {
         return &self.cpu;
@@ -133,4 +135,3 @@ impl SystemInfo {
         return &self.swap;
     }
 }
-
