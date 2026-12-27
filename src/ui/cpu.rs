@@ -16,8 +16,8 @@ impl LogicCpuView {
     pub fn new(cpu: &LogicCpu, id: u16) -> Self {
         return Self {
             core_num: id,
-            usage: cpu.usage,
-            temperature: cpu.temp
+            usage: cpu.usage(),
+            temperature: cpu.temperature()
         }
     }
     pub fn new_dummy() -> Self {
@@ -28,8 +28,8 @@ impl LogicCpuView {
         }
     }    
     pub fn update(&mut self, cpu: &LogicCpu) {
-        self.usage = cpu.usage;
-        self.temperature = cpu.temp;
+        self.usage = cpu.usage();
+        self.temperature = cpu.temperature();
     }
 }
 

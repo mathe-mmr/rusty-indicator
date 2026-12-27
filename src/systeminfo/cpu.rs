@@ -128,13 +128,13 @@ impl Cpu {
                 if let Some(top) = &self.topology {
                     if let Some(unit_cpus) = top.get(&unit_id) {
                         for cpu in unit_cpus {
-                            self.cores[cpu.to_owned() as usize].temp = match cpu_unit.temperature() {
-                                Some(t) => t,
+                            let temp = match cpu_unit.temperature() {                       Some(t) => t,
                                 None => {
                                     warn!("Failed to get temperature for cpu unit: {}", unit_id);
                                     continue;
                                 }
                             };
+                            self.cores[cpu.to_owned() as usize].update(None, Some(temp));
                         }
                     };
                 }
@@ -149,19 +149,23 @@ impl Cpu {
 
 #[derive(Debug)]
 pub struct LogicCpu {
-    pub usage: f32,
-    pub temp: f32,
+    usage: f32,
+    temp: f32,
 }
 
 impl LogicCpu {
     pub fn new(usage: f32, temp: f32) -> Self {
-        Self { usage, temp }
+        Self { usage, temp}
     }
 
-    pub fn update(&mut self, usage: f32, temp: f32) {
-        self.usage = usage;
-        self.temp = temp;
-    }
+    pub fn update(&mut self, usage: Option<f32>, temp: Option<f32>) {
+        if let Some(usg) = usage {
+            self.usage = usg
+        }
+        if let Some(temp_inner) = temp {
+            self.temp = temp_inner
+        }
+     }
 
     #[instrument(level = "warn", name = "temp_string_function")]
     pub fn temp_string(&self) -> String {
@@ -178,6 +182,14 @@ impl LogicCpu {
                 return String::from("??°C");
             }
         };
+    }
+
+    pub fn usage(&self) -> f32 {
+        return self.usage
+    }
+
+    pub fn temperature(&self) -> f32 {
+        return self.temp;
     }
 }
 

@@ -11,8 +11,8 @@ use ratatui::{
 };
 use tokio_util::bytes::buf;
 
-mod cpu;
-mod fan;
+//mod cpu;
+//mod fan;
 
 pub struct Ui {
 }
@@ -25,9 +25,9 @@ impl Ui{
 
 impl Widget for &Ui {
     fn render(self, area: Rect, buf: &mut Buffer) {
-        let cpu = cpu::LogicCpuView::new_dummy();
+        //let cpu = cpu::LogicCpuView::new_dummy();
 
-        cpu.render(area, buf);
+        //cpu.render(area, buf);
     }
     }
 

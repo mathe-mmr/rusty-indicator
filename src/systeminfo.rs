@@ -83,7 +83,7 @@ impl SystemInfo {
             for (i, cpu) in sys.cpus().iter().enumerate() {
                 // TODO: Implement temperature, which requires outside library or smth
                 // * Update: It uses sysinfo components, and sysinfo components would require me to select the components. ugh.
-                self_cpu.cores[i].usage = cpu.usage();
+                self_cpu.cores[i].update(Some(cpu.usage()), None);
             }
             }
 
