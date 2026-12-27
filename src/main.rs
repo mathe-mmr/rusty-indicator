@@ -1,20 +1,17 @@
 use ratatui::crossterm::event::{self, Event, KeyCode, KeyEventKind};
-use std::option::Option;
+use std::{fs::File, sync::Mutex};
 use std::{
     sync::{Arc, RwLock},
     thread,
     time::Duration,
 };
 use tokio::{
-    sync::{Notify, watch},
+    sync::Notify,
     task,
-    time::{self, MissedTickBehavior},
+    time::{self, MissedTickBehavior, sleep as tokio_sleep},
 };
-use tracing::{debug, info, instrument, trace, warn};
-use std::{fs::File, sync::Mutex};
-use tracing_subscriber::{
-    filter::EnvFilter, fmt, layer::SubscriberExt, util::SubscriberInitExt,
-};
+use tracing::{debug, info, instrument, warn};
+use tracing_subscriber::{filter::EnvFilter, fmt, layer::SubscriberExt, util::SubscriberInitExt};
 
 mod lminfo;
 mod systeminfo;
@@ -39,8 +36,8 @@ async fn main() {
         warn!("This system is not officially supported! It may not work");
     }
 
-    let mut syst_info = Arc::new(RwLock::new(systeminfo::SystemInfo::new()));
-    let mut lm_info = Arc::new(tokio::sync::RwLock::new(lminfo::LmInfo::new().await));
+    let syst_info = Arc::new(RwLock::new(systeminfo::SystemInfo::new()));
+    let lm_info = Arc::new(tokio::sync::RwLock::new(lminfo::LmInfo::new().await));
 
     /* Welp, this is complicated, but here I go try explaining it
     I'm gonna be honest, AI suggested me I use Arc, oh well!
@@ -123,7 +120,14 @@ async fn main() {
         let mut terminal = ratatui::init();
         let ui = ui::Ui::new();
 
-        terminal.clear();
+        match terminal.clear() {
+            Ok(()) => (),
+            Err(e) => {
+                warn!("Error clearing terminal: {}", e);
+                print!("{}", "\n".repeat(100));
+                thread::sleep(Duration::from_millis(2000));
+            }
+        };
 
         // inner closure, so restore() still runs if `?` returns an error
         let result = (|| -> std::io::Result<()> {
@@ -151,4 +155,3 @@ async fn main() {
         Err(e) => eprintln!("UI task failed: {e}"),
     }
 }
-

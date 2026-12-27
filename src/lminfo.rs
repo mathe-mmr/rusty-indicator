@@ -35,7 +35,7 @@ impl LmInfo {
                 let fan_struct: Fan = match fan.read_input().await {
                     Ok(s) => Fan::new(fan.name().await.to_owned(), hwmon.name().to_owned(), s.as_rpm()),
                     Err(e) => {
-                        warn!("Failed to get speed for fan: {}", i);
+                        warn!("Failed to get speed for fan: {}: {}", i, e);
                         continue;
                     }
                 };

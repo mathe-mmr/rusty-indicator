@@ -1,11 +1,9 @@
-use core::num;
 use std::option::Option;
 use std::{collections::HashMap, fmt::Write};
 use sysinfo::{Component, Components};
-use tracing::{debug, field::debug, instrument, warn, trace};
+use tracing::{debug, instrument, warn, trace};
 
 use crate::{
-    systeminfo::cpu::{self, Manufacturer::Intel},
     utils::percent_string,
 };
 
