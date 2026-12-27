@@ -40,8 +40,12 @@ impl LmInfo {
                     }
                 };
 
-                fans.push(fan_struct);
-            }
+                if fan_struct.speed() != 0 {
+                    fans.push(fan_struct);
+                } else {
+                    continue;
+                }
+                }
         }
 
         self.fans = fans;
