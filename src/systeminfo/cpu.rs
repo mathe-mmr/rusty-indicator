@@ -157,6 +157,14 @@ impl Cpu {
 
         self.frequency = avg;
     }
+
+    pub fn frequency(&self) -> u64 {
+        return self.frequency;
+    }
+
+    pub fn usage(&self) -> f32 {
+        return self.usage();
+    }
 }
 
 #[derive(Debug)]
