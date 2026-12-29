@@ -17,7 +17,7 @@ use ratatui::{
     layout::{Constraint, Layout, Rect},
     widgets::Widget,
 };
-use tokio::sync::watch;
+use tokio::sync::{broadcast::error, watch};
 
 pub mod cpu;
 mod fan;
@@ -109,7 +109,17 @@ impl Ui {
     /// Takes new data only when a writer has sent some. Never blocks.
     /// Each source has its own channel, so each can update at its own rate.
     fn pull_data(&mut self) {
-        if self.dashboard.fan_rx.has_changed().unwrap_or(false) {
+
+        let fan_rx_changed: bool = match self.dashboard.fan_rx.has_changed() {
+            Ok(b) => b,
+            Err(e) => {
+                warn!("Failed to receive fan_rx: {}", e);
+                false
+            }
+        };
+
+        if fan_rx_changed {
+            let aspect = self.aspect();
             let readings = self.dashboard.fan_rx.borrow_and_update();
             let mut old = std::mem::take(&mut self.dashboard.fans);
             self.dashboard.fans = readings
@@ -118,7 +128,7 @@ impl Ui {
                     // Reuse the existing widget so the animation doesn't restart.
                     let mut widget = match old.iter().position(|f| f.is_for(&r.chip, &r.label)) {
                         Some(i) => old.swap_remove(i),
-                        None => FanWidget::new(&r.chip, &r.label),
+                        None => FanWidget::new(&r.chip, &r.label, aspect),
                     };
                     widget.set_rpm(r.rpm);
                     widget

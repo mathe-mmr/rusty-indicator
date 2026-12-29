@@ -27,10 +27,11 @@ pub struct FanWidget {
     sweep: f64,
     blades: u8,
     true_speed: bool,
+    aspect: f64
 }
 
 impl FanWidget {
-    pub fn new(chip: &str, label: &str) -> Self {
+    pub fn new(chip: &str, label: &str, aspect: f64) -> Self {
         Self {
             chip: chip.to_owned(),
             label: label.to_owned(),
@@ -40,6 +41,7 @@ impl FanWidget {
             sweep: 0.0,
             blades: 3,
             true_speed: false,
+            aspect
         }
     }
 
@@ -53,6 +55,10 @@ impl FanWidget {
 
     pub fn set_rpm(&mut self, rpm: f64) {
         self.target_rpm = rpm.max(0.0);
+    }
+
+    pub fn set_aspect(&mut self, aspect: f64) {
+        self.aspect = aspect;
     }
 
     pub fn toggle_true_speed(&mut self) {
@@ -160,15 +166,13 @@ impl Widget for &FanWidget {
         let block = Block::bordered().title(title);
         let inner = block.inner(area);
 
-        const SIZE: f64 = 0.9;
-
         // A braille cell is 2x4 dots; matching bounds to dots keeps the fan round.
         let dots = (inner.width * 2, inner.height * 4);
 
-        let height = f64::from(dots.1) * SIZE;
+        let height = f64::from(dots.1) * self.aspect;
         let short = f64::from(dots.0).min(height).max(1.0);
         let half_x = f64::from(dots.0) / short;
-        let half_y = f64::from(dots.1) / short;
+        let half_y = f64::from(height) / short;
 
         Canvas::default()
             .block(block)
