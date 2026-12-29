@@ -5,6 +5,7 @@ use ratatui::{
 };
 use tokio_util::bytes::buf;
 use crate::systeminfo::cpu::{LogicCpu, Cpu};
+use std::fmt::Write;
 
 
 pub struct CpuView {
@@ -64,7 +65,11 @@ impl LogicCpuView {
 
 impl Widget for LogicCpuView {
     fn render(self, area: Rect, buf: &mut Buffer) {
-        let block = Block::new().style(Style::default().bg(Color::White)).padding(Padding::uniform(1));
+        let mut cpu_id: String = String::new();
+
+        write!(cpu_id, "CPU ID: {}", self.core_num);
+
+        let block = Block::new().title(cpu_id).padding(Padding::uniform(1));
 
         let inner_area = block.inner(area);
 
