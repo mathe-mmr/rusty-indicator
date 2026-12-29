@@ -1,16 +1,25 @@
 use std::{fs::File, sync::Mutex};
 use std::{
+    option::{
+        self,
+        Option::{None, Some},
+    },
     sync::{Arc, RwLock},
     thread,
     time::Duration,
 };
 use tokio::{
-    sync::{Notify, watch},
+    sync::{
+        Notify,
+        watch::{self, Receiver, Sender},
+    },
     task,
     time::{self, MissedTickBehavior},
 };
 use tracing::{debug, info, instrument, warn};
 use tracing_subscriber::{filter::EnvFilter, fmt, layer::SubscriberExt, util::SubscriberInitExt};
+
+use crate::systeminfo::cpu;
 
 mod lminfo;
 mod systeminfo;
@@ -35,7 +44,20 @@ async fn main() {
         warn!("This system is not officially supported! It may not work");
     }
 
-    let syst_info = Arc::new(RwLock::new(systeminfo::SystemInfo::new()));
+    let syst_info = systeminfo::SystemInfo::new();
+
+    let cpu_tx: Option<Sender<ui::cpu::CpuView>>;
+    let cpu_rx: Option<Receiver<ui::cpu::CpuView>>;
+
+    let (cpu_tx, cpu_rx) = match syst_info.cpu() {
+        Some(c) => {
+            let (t, r) = watch::channel(ui::cpu::CpuView::new_from_cpu_struct(c));
+            (Some(t), Some(r))
+        }
+        None => (None, None),
+    };
+
+    let syst_info = Arc::new(RwLock::new(syst_info));
     let lm_info = Arc::new(tokio::sync::RwLock::new(lminfo::LmInfo::new().await));
 
     /* Welp, this is complicated, but here I go try explaining it
@@ -57,6 +79,7 @@ async fn main() {
 
     let sys_writer_info = Arc::clone(&syst_info); // * This is just the syst_info clone belonging to the writer task.
     let sys_writer_notify = Arc::clone(&syst_info_updated_notify);
+
     thread::spawn(move || {
         // * This move is funny, you know how rust works based on keys and owners?
         // * Well, when you use this funny thing called move, everything inside this gets moved (and owned) by the task!

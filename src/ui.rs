@@ -12,7 +12,7 @@ use ratatui::{
 };
 use tokio::sync::watch;
 
-mod cpu;
+pub mod cpu;
 mod fan;
 
 use fan::FanWidget;
