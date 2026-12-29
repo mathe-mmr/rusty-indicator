@@ -30,23 +30,34 @@ pub struct FanReading {
     pub rpm: f64,
 }
 
-pub struct Ui {
+struct Dashboard {
     fan_rx: watch::Receiver<Vec<FanReading>>,
     /// Lives across frames: it holds each fan's angle and momentum.
     fans: Vec<FanWidget>,
-    cpu_rx: Option<watch::Receiver<cpu::CpuView>>
+    cpu_rx: Option<watch::Receiver<cpu::CpuView>>,
+}
+
+pub struct Ui {
+    dashboard: Dashboard,
+    terminal: DefaultTerminal
 }
 
 impl Ui {
-    pub fn new(fan_rx: watch::Receiver<Vec<FanReading>>, cpu_rx: Option<watch::Receiver<cpu::CpuView>>) -> Self {
-        Self {
+    pub fn new(fan_rx: watch::Receiver<Vec<FanReading>>, cpu_rx: Option<watch::Receiver<cpu::CpuView>>, terminal: DefaultTerminal) -> Self {
+ 
+        let dashboard = Dashboard {
             fan_rx,
             fans: Vec::new(),
             cpu_rx
+        };
+ 
+        Self {
+            dashboard,
+            terminal
         }
     }
 
-    pub fn run(&mut self, terminal: &mut DefaultTerminal) -> io::Result<()> {
+    pub fn run(&mut self) -> io::Result<()> {
         let mut last = Instant::now();
         loop {
             let now = Instant::now();
@@ -55,9 +66,9 @@ impl Ui {
 
             self.pull_data();
             self.animate(dt);
-            terminal.draw(|frame| frame.render_widget(&*self, frame.area()))?;
+            self.terminal.draw(|frame| frame.render_widget(&self.dashboard, frame.area()))?;
 
-            let frame_time = if self.fans.iter().any(FanWidget::is_moving) {
+            let frame_time = if self.dashboard.fans.iter().any(FanWidget::is_moving) {
                 ANIMATION_FRAME
             } else {
                 IDLE_FRAME
@@ -69,7 +80,7 @@ impl Ui {
                         match key.code {
                             KeyCode::Char('q') => return Ok(()),
                             KeyCode::Char('t') => {
-                                self.fans.iter_mut().for_each(FanWidget::toggle_true_speed)
+                                self.dashboard.fans.iter_mut().for_each(FanWidget::toggle_true_speed)
                             }
                             _ => {}
                         }
@@ -82,10 +93,10 @@ impl Ui {
     /// Takes new data only when a writer has sent some. Never blocks.
     /// Each source has its own channel, so each can update at its own rate.
     fn pull_data(&mut self) {
-        if self.fan_rx.has_changed().unwrap_or(false) {
-            let readings = self.fan_rx.borrow_and_update();
-            let mut old = std::mem::take(&mut self.fans);
-            self.fans = readings
+        if self.dashboard.fan_rx.has_changed().unwrap_or(false) {
+            let readings = self.dashboard.fan_rx.borrow_and_update();
+            let mut old = std::mem::take(&mut self.dashboard.fans);
+            self.dashboard.fans = readings
                 .iter()
                 .map(|r| {
                     // Reuse the existing widget so the animation doesn't restart.
@@ -101,13 +112,13 @@ impl Ui {
     }
 
     fn animate(&mut self, dt: f64) {
-        for fan in &mut self.fans {
+        for fan in &mut self.dashboard.fans {
             fan.update(dt);
         }
     }
 }
 
-impl Widget for &Ui {
+impl Widget for &Dashboard {
     fn render(self, area: Rect, buf: &mut Buffer) {
         let fan_height = if self.fans.is_empty() { 0 } else { 50 };
         let [cpu_area, fan_area] = Layout::vertical([

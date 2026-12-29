@@ -157,7 +157,6 @@ async fn main() {
 
     let handle = task::spawn_blocking(move || -> std::io::Result<()> {
         let mut terminal = ratatui::init();
-        let mut ui = ui::Ui::new(fan_rx, cpu_rx);
 
         match terminal.clear() {
             Ok(()) => (),
@@ -168,7 +167,9 @@ async fn main() {
             }
         };
 
-        let result = ui.run(&mut terminal);
+        let mut ui = ui::Ui::new(fan_rx, cpu_rx, terminal);
+
+        let result = ui.run();
 
         ratatui::restore();
         result
