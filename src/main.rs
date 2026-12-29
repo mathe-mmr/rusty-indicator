@@ -107,7 +107,11 @@ async fn main() {
                         info! {"Core {}@{}°C", i, core.temp_string()
                         }
                     }
+                    if let Some(tx) = &cpu_tx {
+                        tx.send_replace(ui::cpu::CpuView::new_from_cpu_struct(cpu));
+                    }
                 }
+
             }
             sys_writer_notify.notify_waiters();
             thread::sleep(Duration::from_millis(500));
@@ -153,7 +157,7 @@ async fn main() {
 
     let handle = task::spawn_blocking(move || -> std::io::Result<()> {
         let mut terminal = ratatui::init();
-        let mut ui = ui::Ui::new(fan_rx);
+        let mut ui = ui::Ui::new(fan_rx, cpu_rx);
 
         match terminal.clear() {
             Ok(()) => (),

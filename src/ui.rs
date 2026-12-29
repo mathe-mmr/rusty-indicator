@@ -1,6 +1,7 @@
 use std::{
     io,
     time::{Duration, Instant},
+    option::{self, Option::{self, Some, None}}
 };
 
 use ratatui::{
@@ -33,13 +34,15 @@ pub struct Ui {
     fan_rx: watch::Receiver<Vec<FanReading>>,
     /// Lives across frames: it holds each fan's angle and momentum.
     fans: Vec<FanWidget>,
+    cpu_rx: Option<watch::Receiver<cpu::CpuView>>
 }
 
 impl Ui {
-    pub fn new(fan_rx: watch::Receiver<Vec<FanReading>>) -> Self {
+    pub fn new(fan_rx: watch::Receiver<Vec<FanReading>>, cpu_rx: Option<watch::Receiver<cpu::CpuView>>) -> Self {
         Self {
             fan_rx,
             fans: Vec::new(),
+            cpu_rx
         }
     }
 
@@ -112,8 +115,12 @@ impl Widget for &Ui {
             Constraint::Percentage(fan_height),
         ])
         .areas(area);
-
-        cpu::LogicCpuView::new_dummy().render(cpu_area, buf);
+            
+        if let Some(cpu_rx) = &self.cpu_rx {
+            let cpu_view = cpu_rx.borrow();
+            if let Some(cpu_view_unit ) = cpu_view.units.get(1) {
+                cpu_view_unit.render(cpu_area, buf);
+            }}
 
         let columns = Layout::horizontal(vec![Constraint::Fill(1); self.fans.len()]).split(fan_area);
         for (fan, column) in self.fans.iter().zip(columns.iter()) {

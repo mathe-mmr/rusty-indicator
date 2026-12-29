@@ -63,7 +63,7 @@ impl LogicCpuView {
     }
 }
 
-impl Widget for LogicCpuView {
+impl Widget for &LogicCpuView {
     fn render(self, area: Rect, buf: &mut Buffer) {
         let mut cpu_id: String = String::new();
 
