@@ -7,7 +7,7 @@ use tokio_util::bytes::buf;
 use crate::systeminfo::cpu::{LogicCpu, Cpu};
 use std::fmt::Write;
 
-
+#[derive(Debug)]
 pub struct CpuView {
     pub units: Vec<LogicCpuView>, // * I dont feel comfortable having something that can grow.
     pub frequency: u64,
@@ -36,6 +36,7 @@ impl CpuView {
     }   
 }
 
+#[derive(Debug)]
 pub struct LogicCpuView {
     core_num: u16, // * I HATE WASTING A BYTE\
     usage: f32,

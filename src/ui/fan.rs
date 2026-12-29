@@ -14,6 +14,7 @@ use ratatui::{
 /// Fastest on-screen speed in scaled mode (revolutions per second).
 const MAX_VISUAL_RPS: f64 = 3.5;
 
+#[derive(Debug)]
 pub struct FanWidget {
     chip: String,
     label: String,
@@ -159,9 +160,13 @@ impl Widget for &FanWidget {
         let block = Block::bordered().title(title);
         let inner = block.inner(area);
 
+        const SIZE: f64 = 0.9;
+
         // A braille cell is 2x4 dots; matching bounds to dots keeps the fan round.
         let dots = (inner.width * 2, inner.height * 4);
-        let short = f64::from(dots.0.min(dots.1).max(1));
+
+        let height = f64::from(dots.1) * SIZE;
+        let short = f64::from(dots.0).min(height).max(1.0);
         let half_x = f64::from(dots.0) / short;
         let half_y = f64::from(dots.1) / short;
 

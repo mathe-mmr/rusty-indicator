@@ -1,13 +1,19 @@
 use std::{
     io,
+    option::{
+        self,
+        Option::{self, None, Some},
+    },
     time::{Duration, Instant},
-    option::{self, Option::{self, Some, None}}
 };
 
 use ratatui::{
     DefaultTerminal,
     buffer::Buffer,
-    crossterm::event::{self, Event, KeyCode, KeyEventKind},
+    crossterm::{
+        event::{self, Event, KeyCode, KeyEventKind},
+        terminal::window_size,
+    },
     layout::{Constraint, Layout, Rect},
     widgets::Widget,
 };
@@ -17,19 +23,22 @@ pub mod cpu;
 mod fan;
 
 use fan::FanWidget;
+use tracing::{instrument, warn};
 
 /// Frame time while something is animating (~60 fps).
 const ANIMATION_FRAME: Duration = Duration::from_millis(16);
 /// How often to wake up when nothing is moving.
 const IDLE_FRAME: Duration = Duration::from_millis(250);
 
-/// Plain copy of one sensor reading, sent from the writer task to the UI.
+/// Plain copy oneof  sensor reading, sent from the writer task to the UI.
+#[derive(Debug)]
 pub struct FanReading {
     pub chip: String,
     pub label: String,
     pub rpm: f64,
 }
 
+#[derive(Debug)]
 struct Dashboard {
     fan_rx: watch::Receiver<Vec<FanReading>>,
     /// Lives across frames: it holds each fan's angle and momentum.
@@ -37,23 +46,27 @@ struct Dashboard {
     cpu_rx: Option<watch::Receiver<cpu::CpuView>>,
 }
 
+#[derive(Debug)]
 pub struct Ui {
     dashboard: Dashboard,
-    terminal: DefaultTerminal
+    terminal: DefaultTerminal,
 }
 
 impl Ui {
-    pub fn new(fan_rx: watch::Receiver<Vec<FanReading>>, cpu_rx: Option<watch::Receiver<cpu::CpuView>>, terminal: DefaultTerminal) -> Self {
- 
+    pub fn new(
+        fan_rx: watch::Receiver<Vec<FanReading>>,
+        cpu_rx: Option<watch::Receiver<cpu::CpuView>>,
+        terminal: DefaultTerminal,
+    ) -> Self {
         let dashboard = Dashboard {
             fan_rx,
             fans: Vec::new(),
-            cpu_rx
+            cpu_rx,
         };
- 
+
         Self {
             dashboard,
-            terminal
+            terminal,
         }
     }
 
@@ -66,7 +79,8 @@ impl Ui {
 
             self.pull_data();
             self.animate(dt);
-            self.terminal.draw(|frame| frame.render_widget(&self.dashboard, frame.area()))?;
+            self.terminal
+                .draw(|frame| frame.render_widget(&self.dashboard, frame.area()))?;
 
             let frame_time = if self.dashboard.fans.iter().any(FanWidget::is_moving) {
                 ANIMATION_FRAME
@@ -79,9 +93,11 @@ impl Ui {
                     if key.kind == KeyEventKind::Press {
                         match key.code {
                             KeyCode::Char('q') => return Ok(()),
-                            KeyCode::Char('t') => {
-                                self.dashboard.fans.iter_mut().for_each(FanWidget::toggle_true_speed)
-                            }
+                            KeyCode::Char('t') => self
+                                .dashboard
+                                .fans
+                                .iter_mut()
+                                .for_each(FanWidget::toggle_true_speed),
                             _ => {}
                         }
                     }
@@ -116,24 +132,41 @@ impl Ui {
             fan.update(dt);
         }
     }
+    #[instrument(name = "get_aspect_ratio", level = "warn")]
+    fn aspect(&self) -> f64 {
+        match window_size() {
+            Ok(w) if w.width > 0 && w.height > 0 && w.columns > 0 && w.rows > 0 => {
+                let width = f64::from(w.width) / f64::from(w.columns);
+                let height = f64::from(w.height) / f64::from(w.rows);
+                return height / (2.0 * width);
+            }
+            Ok(_) => {
+                warn!("No window size returned.");
+                return 1.0;
+            }
+            Err(e) => {
+                warn!("Failed to get window size: {}", e);
+                return 1.0;
+            }
+        }
+    }
 }
 
 impl Widget for &Dashboard {
     fn render(self, area: Rect, buf: &mut Buffer) {
         let fan_height = if self.fans.is_empty() { 0 } else { 50 };
-        let [cpu_area, fan_area] = Layout::vertical([
-            Constraint::Min(0),
-            Constraint::Percentage(fan_height),
-        ])
-        .areas(area);
-            
+        let [cpu_area, fan_area] =
+            Layout::vertical([Constraint::Min(0), Constraint::Percentage(fan_height)]).areas(area);
+
         if let Some(cpu_rx) = &self.cpu_rx {
             let cpu_view = cpu_rx.borrow();
-            if let Some(cpu_view_unit ) = cpu_view.units.get(1) {
+            if let Some(cpu_view_unit) = cpu_view.units.get(1) {
                 cpu_view_unit.render(cpu_area, buf);
-            }}
+            }
+        }
 
-        let columns = Layout::horizontal(vec![Constraint::Fill(1); self.fans.len()]).split(fan_area);
+        let columns =
+            Layout::horizontal(vec![Constraint::Fill(1); self.fans.len()]).split(fan_area);
         for (fan, column) in self.fans.iter().zip(columns.iter()) {
             fan.render(*column, buf);
         }
