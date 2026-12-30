@@ -1,7 +1,7 @@
 #[derive(Debug)]
 pub struct Memory {
-    pub available_memory: u64, 
-    pub total_memory: u64,
+    available_memory: u64, 
+    total_memory: u64,
 }
 
 impl Memory {
@@ -14,6 +14,14 @@ impl Memory {
     
     pub fn update(&mut self, available_memory: u64) {
         self.available_memory = available_memory;
+    }
+
+    pub fn available_memory(&self) -> u64 {
+        return self.available_memory;
+    }
+
+    pub fn total_memory(&self) -> u64 {
+        return self.total_memory;
     }
 
     pub fn unavailable_memory(&self) -> u64 {
