@@ -35,10 +35,16 @@ mod tests {
     #[rstest]
     #[case::ten_by_ten(Rect::new(0, 0, 10, 10))]
     #[case::ten_by_twenty(Rect::new(0, 0, 10, 20))]
-    
-    fn cases(#[case] area: Rect) {}
+    #[case::ten_by_thirty(Rect::new(0, 0, 10, 30))]
+    #[case::twenty_by_ten(Rect::new(0, 0, 20, 10))]
+    #[case::twenty_by_twenty(Rect::new(0, 0, 20, 20))]
+    #[case::twenty_by_thirty(Rect::new(0, 0, 20, 30))]
+    #[case::thirty_by_ten(Rect::new(0, 0, 30, 10))]
+    #[case::thirty_by_twenty(Rect::new(0, 0, 30, 20))]
+    #[case::thirty_by_thirty(Rect::new(0, 0, 30, 30))]
+    fn square_cases(#[case] area: Rect) {}
 
-    #[apply(cases)]    
+    #[apply(square_cases)]    
     fn width_fits(area: Rect) {
         let square = get_square(&area);
         let square_width = square.width;
@@ -47,7 +53,7 @@ mod tests {
         assert!(square_width <= area_width, "Square width too big! Square:{square_width:?} <= Area:{area_width:?}")
     }
 
-    #[apply(cases)]
+    #[apply(square_cases)]
     fn height_fits(area: Rect) {
         let square = get_square(&area);
         let square_height = square.height;
@@ -57,7 +63,7 @@ mod tests {
 
     }
 
-    #[apply(cases)]
+    #[apply(square_cases)]
     fn is_visual_square(area: Rect) {
         let square = get_square(&area);
 
@@ -69,7 +75,6 @@ mod tests {
         let square_width = square.width;
 
         assert!(square_height_compensated.abs_diff(square.width) <= 1, "Square is not a square! \n Expected (WxH): 2 * Height x Height square. \n Found {square_height:?}x{square_width:?} rectangle")
-
     }
 
 }
