@@ -22,3 +22,24 @@ pub fn get_square(area: &Rect) -> Rect {
     return area.to_owned();
 }
 
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rstest::rstest;
+    use rstest_reuse::{apply, template};
+    use ratatui::layout::Rect;
+
+    #[template]
+    #[rstest]
+    #[case::ten_by_ten(Rect::new(0, 0, 10, 10))]
+    #[case::ten_by_twenty(Rect::new(0, 0, 10, 20))]
+    fn cases(#[case] area: Rect) {}
+
+    #[apply(cases)]    
+    fn test_dummy(area: Rect) {
+        assert_eq!(get_square(&area), area)
+    }
+
+}

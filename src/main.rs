@@ -21,6 +21,9 @@ use tracing_subscriber::{filter::EnvFilter, fmt, layer::SubscriberExt, util::Sub
 
 use crate::systeminfo::cpu;
 
+#[cfg(test)]
+use rstest_reuse;
+
 mod lminfo;
 mod systeminfo;
 pub mod utils;

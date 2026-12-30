@@ -18,3 +18,7 @@ tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 unwrap_used = "deny"
 expect_used = "deny"
 disallowed_methods = "deny"
+
+[dev-dependencies]
+rstest = "0.29.1"
+rstest_reuse = "0.7.2"
