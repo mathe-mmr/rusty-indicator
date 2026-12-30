@@ -1,5 +1,6 @@
 use std::fmt::{Display, Write};
 use tracing::{instrument, warn};
+use ratatui::layout::Rect;
 
 #[instrument(level = "warn", name = "percent_string_function", fields(percentage = %percentage))]
 pub fn percent_string<T: Display>(percentage: T) -> String { // * See this <T: Display> just learn about it! It's a game changer
@@ -16,3 +17,8 @@ pub fn percent_string<T: Display>(percentage: T) -> String { // * See this <T: D
         }
     };
 }
+
+pub fn get_square(area: &Rect) -> Rect {
+    return area.to_owned();
+}
+
