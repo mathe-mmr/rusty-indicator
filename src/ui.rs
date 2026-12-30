@@ -20,7 +20,9 @@ use ratatui::{
 use tokio::sync::{broadcast::error, watch};
 
 pub mod cpu;
+pub mod memory;
 mod fan;
+
 
 use fan::FanWidget;
 use tracing::{instrument, warn};
