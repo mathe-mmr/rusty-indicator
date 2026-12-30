@@ -4,6 +4,7 @@ use ratatui::{
     DefaultTerminal, Frame, buffer::Buffer, layout::Rect, style::{Color, Style, Stylize}, symbols::border, text::{Line, Text}, widgets::{Block, Padding, Paragraph, Widget},
 };
 use tokio_util::bytes::buf;
+use tracing::{instrument, warn};
 use crate::systeminfo::cpu::{LogicCpu, Cpu};
 use std::fmt::Write;
 
@@ -65,10 +66,17 @@ impl LogicCpuView {
 }
 
 impl Widget for &LogicCpuView {
+    #[instrument(name = "logic_cpu_view_render", level = "warn")]
     fn render(self, area: Rect, buf: &mut Buffer) {
         let mut cpu_id: String = String::new();
 
-        write!(cpu_id, "CPU ID: {}", self.core_num);
+        match write!(cpu_id, "CPU ID: {}", self.core_num) {
+            Ok(()) => (),
+            Err(e) => {
+                warn!("Failed to write CPU ID to string: {}", e);
+                cpu_id = String::from("CPU ID: X");
+            }
+        };
 
         let block = Block::new().title(cpu_id).padding(Padding::uniform(1));
 
