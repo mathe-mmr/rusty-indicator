@@ -19,7 +19,16 @@ pub fn percent_string<T: Display>(percentage: T) -> String { // * See this <T: D
 }
 
 pub fn get_square(area: &Rect) -> Rect {
-    return area.to_owned();
+    // * let's begin by compensating height by multiplying it by two
+    let visual_height = area.height.saturating_mul(2);
+    let square_side_cols = visual_height.min(area.width); // * picks the smallest dimension.
+
+    let width = square_side_cols;
+    let height = square_side_cols / 2;
+
+
+    return Rect::new(0,0, width, height);
+
 }
 
 
