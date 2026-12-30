@@ -114,15 +114,15 @@ impl SystemInfo {
     // * So nobody messes with it! And +, it saves us future headaches! From, y'know, partial moves and stuff.
     // * I know i'm the only dev, but common, you can't be too cozy and safe
 
-    pub fn cpu(&self) -> &Option<cpu::Cpu> {
-        return &self.cpu;
+    pub fn cpu(&self) -> Option<&cpu::Cpu> {
+        return self.cpu.as_ref();
     }
 
-    pub fn ram(&self) -> &Option<memory::Memory> {
-        return &self.ram;
+    pub fn ram(&self) -> Option<&memory::Memory> {
+        return self.ram.as_ref();
     }
 
-    pub fn swap(&self) -> &Option<memory::Memory> {
-        return &self.swap;
+    pub fn swap(&self) -> Option<&memory::Memory> {
+        return self.swap.as_ref();
     }
 }
