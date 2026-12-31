@@ -1,10 +1,8 @@
 use std::{
-    io,
-    option::{
+    io, mem, option::{
         self,
         Option::{self, None, Some},
-    },
-    time::{Duration, Instant},
+    }, os::unix::raw::gid_t, time::{Duration, Instant},
 };
 
 use ratatui::{
@@ -46,6 +44,7 @@ struct Dashboard {
     /// Lives across frames: it holds each fan's angle and momentum.
     fans: Vec<FanWidget>,
     cpu_rx: Option<watch::Receiver<cpu::CpuView>>,
+    mem_rx: watch::Receiver<memory::MemoryView>
 }
 
 #[derive(Debug)]
@@ -58,11 +57,13 @@ impl Ui {
     pub fn new(
         fan_rx: watch::Receiver<Vec<FanReading>>,
         cpu_rx: Option<watch::Receiver<cpu::CpuView>>,
+        mem_rx: watch::Receiver<memory::MemoryView>,
         terminal: DefaultTerminal,
     ) -> Self {
         let dashboard = Dashboard {
             fan_rx,
             fans: Vec::new(),
+            mem_rx,
             cpu_rx,
         };
 
@@ -110,6 +111,7 @@ impl Ui {
 
     /// Takes new data only when a writer has sent some. Never blocks.
     /// Each source has its own channel, so each can update at its own rate.
+    #[instrument(name = "dashboard_pull_data", level = "warn")]
     fn pull_data(&mut self) {
 
         let fan_rx_changed: bool = match self.dashboard.fan_rx.has_changed() {
@@ -137,6 +139,7 @@ impl Ui {
                 })
                 .collect();
         }
+
     }
 
     fn animate(&mut self, dt: f64) {
@@ -167,8 +170,8 @@ impl Ui {
 impl Widget for &Dashboard {
     fn render(self, area: Rect, buf: &mut Buffer) {
         let fan_height = if self.fans.is_empty() { 0 } else { 50 };
-        let [cpu_area, fan_area] =
-            Layout::vertical([Constraint::Min(0), Constraint::Percentage(fan_height)]).areas(area);
+        let [cpu_area, fan_area, mem_area] =
+            Layout::vertical([Constraint::Min(0), Constraint::Min(0) , Constraint::Percentage(fan_height)]).areas(area);
 
         if let Some(cpu_rx) = &self.cpu_rx {
             let cpu_view = cpu_rx.borrow();
@@ -176,6 +179,12 @@ impl Widget for &Dashboard {
                 cpu_view_unit.render(cpu_area, buf);
             }
         }
+
+
+        let mem_view = &self.mem_rx.borrow();
+
+        mem_view.render(mem_area, buf);
+
 
         let columns =
             Layout::horizontal(vec![Constraint::Fill(1); self.fans.len()]).split(fan_area);

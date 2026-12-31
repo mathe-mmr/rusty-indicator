@@ -23,11 +23,13 @@ use std::{
 use tokio_util::bytes::buf;
 use tracing::{instrument, warn};
 
+#[derive(Debug)]
 pub struct MemoryView {
     swap: Option<MemoryData>,
     ram: Option<MemoryData>,
 }
 
+#[derive(Debug)]
 struct MemoryData {
     memory_available: u64,
     total_memory: u64,

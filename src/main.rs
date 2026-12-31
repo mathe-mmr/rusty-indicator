@@ -49,9 +49,6 @@ async fn main() {
 
     let syst_info = systeminfo::SystemInfo::new();
 
-    let cpu_tx: Option<Sender<ui::cpu::CpuView>>;
-    let cpu_rx: Option<Receiver<ui::cpu::CpuView>>;
-
     let (cpu_tx, cpu_rx) = match syst_info.cpu() {
         Some(c) => {
             let (t, r) = watch::channel(ui::cpu::CpuView::new_from_cpu_struct(c));
@@ -59,6 +56,8 @@ async fn main() {
         }
         None => (None, None),
     };
+
+    let (mem_tx, mem_rx) = watch::channel(ui::memory::MemoryView::new(syst_info.ram(), syst_info.swap()));
 
     let syst_info = Arc::new(RwLock::new(syst_info));
     let lm_info = Arc::new(tokio::sync::RwLock::new(lminfo::LmInfo::new().await));
@@ -105,16 +104,12 @@ async fn main() {
                 info.update();
 
                 if let Some(cpu) = info.cpu() {
-                    info!("---------------------");
-                    for (i, core) in cpu.cores.iter().enumerate() {
-                        info! {"Core {}@{}°C", i, core.temp_string()
-                        }
-                    }
                     if let Some(tx) = &cpu_tx {
                         tx.send_replace(ui::cpu::CpuView::new_from_cpu_struct(cpu));
                     }
                 }
 
+                mem_tx.send_modify(|v| v.update(info.ram(), info.swap()));
             }
             sys_writer_notify.notify_waiters();
             thread::sleep(Duration::from_millis(500));
@@ -170,7 +165,7 @@ async fn main() {
             }
         };
 
-        let mut ui = ui::Ui::new(fan_rx, cpu_rx, terminal);
+        let mut ui = ui::Ui::new(fan_rx, cpu_rx, mem_rx, terminal);
 
         let result = ui.run();
 
