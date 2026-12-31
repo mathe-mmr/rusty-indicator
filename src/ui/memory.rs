@@ -22,6 +22,7 @@ use std::{
 };
 use tokio_util::bytes::buf;
 use tracing::{instrument, warn};
+use bytesize::ByteSize;
 
 #[derive(Debug)]
 pub struct MemoryView {
@@ -31,15 +32,15 @@ pub struct MemoryView {
 
 #[derive(Debug)]
 struct MemoryData {
-    memory_available: u64,
-    total_memory: u64,
+    memory_available: ByteSize,
+    total_memory: ByteSize,
     memory_available_percent: f64,
 }
 
 impl MemoryData {
     pub fn new(mem: &Memory) -> Self {
-        let memory_available = mem.available_memory();
-        let total_memory = mem.total_memory();
+        let memory_available = ByteSize::b(mem.available_memory());
+        let total_memory = ByteSize::b(mem.total_memory());
         let memory_available_percent = mem.percent_available();
 
         return Self {
@@ -49,15 +50,15 @@ impl MemoryData {
         };
     }
     pub fn update(&mut self, mem: &Memory) {
-        self.memory_available = mem.available_memory();
+        self.memory_available = ByteSize::b(mem.available_memory());
         self.memory_available_percent = mem.percent_available();
     }
 
-    pub fn memory_available(&self) -> u64 {
+    pub fn memory_available(&self) -> ByteSize {
         return self.memory_available;
     }
 
-    pub fn memory_unavailable(&self) -> u64 {
+    pub fn memory_unavailable(&self) -> ByteSize {
         return self.total_memory - self.memory_available;
     }
 
@@ -65,7 +66,7 @@ impl MemoryData {
         return 100.0 - self.memory_available_percent;
     }
 
-    pub fn total_memory(&self) -> u64 {
+    pub fn total_memory(&self) -> ByteSize {
         return self.total_memory;
     }
 
@@ -113,7 +114,7 @@ impl Widget for &MemoryView {
             Some(m) => {
                 match write!(
                     mem_string,
-                    "RAM: {}/{} - {}%",
+                    "RAM: {}/{} - {:.2}%",
                     m.memory_unavailable(),
                     m.total_memory(),
                     m.percent_unavailable()
