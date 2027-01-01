@@ -132,10 +132,7 @@ async fn main() {
 
                 if let Some(lm_info_inner) = lm_info.as_mut() {
                     lm_info_inner.update_fans().await;
-                    for fan in lm_info_inner.fans() {
-                        debug!("{}@{} - {}RPM", fan.label(), fan.chip(), fan.speed());
-                    }
-
+                    
                     let readings = lm_info_inner
                         .fans()
                         .into_iter()
