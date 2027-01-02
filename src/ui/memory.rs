@@ -10,6 +10,8 @@ use ratatui::{
     text::{Line, Text},
     widgets::{Block, Padding, Paragraph, Widget},
 };
+use sysinfo::System;
+use std::fmt::write;
 use std::vec;
 use std::{
     fmt::Write,
@@ -23,6 +25,7 @@ use std::{
 use tokio_util::bytes::buf;
 use tracing::{instrument, warn};
 use bytesize::ByteSize;
+use ringbuffer::{AllocRingBuffer, RingBuffer};
 
 #[derive(Debug)]
 pub struct MemoryView {
@@ -35,6 +38,7 @@ struct MemoryData {
     memory_available: ByteSize,
     total_memory: ByteSize,
     memory_available_percent: f64,
+    memory_history: AllocRingBuffer<f64>
 }
 
 impl MemoryData {
@@ -43,15 +47,23 @@ impl MemoryData {
         let total_memory = ByteSize::b(mem.total_memory());
         let memory_available_percent = mem.percent_available();
 
+        let mut memory_history: AllocRingBuffer<f64> = AllocRingBuffer::new(20);
+
+        memory_history.enqueue(memory_available_percent);
+
         return Self {
             memory_available,
             total_memory,
             memory_available_percent,
+            memory_history
         };
     }
+    
     pub fn update(&mut self, mem: &Memory) {
         self.memory_available = ByteSize::b(mem.available_memory());
         self.memory_available_percent = mem.percent_available();
+
+        self.memory_history.enqueue(self.memory_available_percent);
     }
 
     pub fn memory_available(&self) -> ByteSize {
@@ -72,6 +84,10 @@ impl MemoryData {
 
     pub fn percent_available(&self) -> f64 {
         return self.memory_available_percent;
+    }
+
+    pub fn memory_history(&self) -> Vec<f64> {
+        self.memory_history.to_vec()
     }
 }
 
@@ -107,33 +123,52 @@ impl MemoryView {
 
 impl Widget for &MemoryView {
     fn render(self, area: Rect, buf: &mut Buffer) {
-        let mut mem_string = String::new();
         let mut swap_string = String::new();
 
-        match &self.ram {
+        let mem_string: String = match &self.ram {
             Some(m) => {
+                let mut mem_s_inner = String::new();
                 match write!(
-                    mem_string,
-                    "RAM: {}/{} - {:.2}%",
+                    mem_s_inner,
+                    "RAM: {}/{} - {:.2}% - {:?}",
                     m.memory_unavailable(),
                     m.total_memory(),
-                    m.percent_unavailable()
+                    m.percent_unavailable(),
+                    m.memory_history(),
                 ) {
                     Ok(()) => (),
                     Err(e) => {
                         warn!("Failed to write ram string:{}", e);
-                        mem_string = String::from("RAM: ??/?? - ?%");
+                        mem_s_inner = String::from("RAM: ??/?? - ?%");
                     }
                 }
+                mem_s_inner
             }
 
-            None => mem_string = String::from("RAM: ??/?? - ?%"),
+            None => String::from("RAM: ??/?? - ?%"),
         };
 
-        let lines = vec![Line::from(mem_string)];
+        let swap_string: String = match &self.swap {
+            Some(s) => {
+                let mut swap_string = String::new();
+                match write!(swap_string, "SWAP: {}/{} - {:.2}%, {:?}", s.memory_available(), s.total_memory(), s.percent_unavailable(), s.memory_history()) {
+                    Ok(()) => (),
+                    Err(e) => {
+                        warn!("Failed to write swap string: {}", e);
+                        swap_string = String::from("SWAP: ??/?? - ?%")
+                    }
+                }
+
+
+                swap_string
+            },
+            None => String::from("SWAP: ??/?? - ?%")
+        };
+
+        let lines = vec![Line::from(mem_string), Line::from(swap_string)];
 
         let paragraph = Paragraph::new(lines)
-        .block(Block::default().title("Multi-line"));
+        .block(Block::default().title("Memory"));
 
         paragraph.render(area, buf);
 
